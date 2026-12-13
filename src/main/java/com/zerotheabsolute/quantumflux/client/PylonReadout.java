@@ -7,7 +7,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 
 import java.util.List;
-import java.util.Locale;
 
 /** Compact instrument readout shared by the world HUD and gadget screen. */
 public final class PylonReadout {
@@ -23,8 +22,6 @@ public final class PylonReadout {
         var font = minecraft.font;
         int x = HUD_LEFT;
         int y = HUD_TOP;
-        int width = hudWidth(minecraft);
-        int right = x + width - 10;
         int lineHeight = font.lineHeight + 1;
         int accent = 0xFF000000 | data.beamColor;
         PylonStatus status = PylonStatus.of(data);
@@ -35,6 +32,10 @@ public final class PylonReadout {
                 formatEnergy(data.energy), formatEnergy(data.maxEnergy));
         Component links = Component.translatable("screen.quantumflux.readout.links",
                 data.connections.size(), data.maxConnections);
+        int content = Math.max(font.width(energy), Math.max(font.width(status.label()), font.width(links)));
+        content = Math.max(content, font.width(title) + font.width(output) + 10);
+        int width = Math.min(maxHudWidth(minecraft), Math.max(142, content + 20));
+        int right = x + width - 10;
         var titleLines = font.split(title, width - 20);
         var outputLines = font.split(output, width - 20);
         var statusLines = font.split(status.label(), width - 20);
@@ -69,7 +70,7 @@ public final class PylonReadout {
     /** Keep linking and receiver feedback beside the readout, away from block tooltips. */
     public static int renderHudMessage(GuiGraphics graphics, Minecraft minecraft,
                                        Component message, int y, int color) {
-        int width = hudWidth(minecraft);
+        int width = Math.min(maxHudWidth(minecraft), Math.max(142, minecraft.font.width(message) + 20));
         var lines = minecraft.font.split(message, width - 20);
         int bottom = y + 12 + lines.size() * (minecraft.font.lineHeight + 1);
         graphics.fill(HUD_LEFT, y, HUD_LEFT + width, bottom, 0xEB141624);
@@ -78,10 +79,9 @@ public final class PylonReadout {
         return bottom + HUD_GAP;
     }
 
-    private static int hudWidth(Minecraft minecraft) {
-        // Keep the stack in the left third even at larger GUI scales. Narrow panels
-        // wrap their labels and put the measured rate on its own header line.
-        return Math.min(210, minecraft.getWindow().getGuiScaledWidth() / 3 - 16);
+    private static int maxHudWidth(Minecraft minecraft) {
+        // Leave the crosshair clear even at the largest GUI scale.
+        return Math.min(230, minecraft.getWindow().getGuiScaledWidth() / 2 - HUD_LEFT - 10);
     }
 
     private static void drawLines(GuiGraphics graphics, Font font,
@@ -107,14 +107,20 @@ public final class PylonReadout {
     public static String formatRate(double rate) {
         if (!Double.isFinite(rate) || rate <= 0) return "0";
         if (rate >= 1_000) return formatEnergy(Math.round(rate));
+        if (rate == (long) rate) return Long.toString((long) rate);
         return java.math.BigDecimal.valueOf(rate).setScale(2, java.math.RoundingMode.HALF_UP)
                 .stripTrailingZeros().toPlainString();
     }
 
+    private static String scaled(long energy, long unit, String suffix) {
+        long tenths = energy / (unit / 10) + (energy % (unit / 10) >= unit / 20 ? 1 : 0);
+        return (tenths / 10) + "." + (tenths % 10) + suffix;
+    }
+
     public static String formatEnergy(long energy) {
-        if (energy >= 1_000_000_000L) return String.format(Locale.ROOT, "%.1fG", energy / 1_000_000_000.0);
-        if (energy >= 1_000_000L) return String.format(Locale.ROOT, "%.1fM", energy / 1_000_000.0);
-        if (energy >= 1_000L) return String.format(Locale.ROOT, "%.1fK", energy / 1_000.0);
+        if (energy >= 1_000_000_000L) return scaled(energy, 1_000_000_000L, "G");
+        if (energy >= 1_000_000L) return scaled(energy, 1_000_000L, "M");
+        if (energy >= 1_000L) return scaled(energy, 1_000L, "K");
         return Long.toString(energy);
     }
 }

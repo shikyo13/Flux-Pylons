@@ -1,5 +1,6 @@
 package com.zerotheabsolute.quantumflux.client;
 
+import com.zerotheabsolute.quantumflux.client.renderer.BeamEndpoints;
 import com.zerotheabsolute.quantumflux.network.PylonSyncPayload;
 import com.zerotheabsolute.quantumflux.network.PylonTelemetryPayload;
 import com.zerotheabsolute.quantumflux.util.BeamStyle;
@@ -31,6 +32,7 @@ public final class ClientDataCache {
 
     public static class PylonClientData {
         public final BlockPos pos;
+        public final BeamEndpoints beamEndpoints = new BeamEndpoints();
         public int energy, maxEnergy;
         public double throughput, peakThroughput;
         public long availableEnergy;
@@ -103,15 +105,21 @@ public final class ClientDataCache {
         data.availableEnergy = payload.availableEnergy();
         data.outputEnabled = payload.outputEnabled();
         if (payload.connections().size() == data.connections.size()) {
-            removeConnectionIndex(data);
-            List<PylonSyncPayload.ConnectionEntry> updated = new java.util.ArrayList<>(data.connections.size());
-            for (int index = 0; index < data.connections.size(); index++) {
-                PylonSyncPayload.ConnectionEntry connection = data.connections.get(index);
-                updated.add(new PylonSyncPayload.ConnectionEntry(connection.pos(), connection.displayName(),
-                        payload.connections().get(index).transferred(), payload.connections().get(index).status()));
+            // Telemetry preserves link identity and order. Replace only changed readings.
+            List<PylonSyncPayload.ConnectionEntry> updated = null;
+            for (int i = 0; i < data.connections.size(); i++) {
+                var connection = data.connections.get(i);
+                var reading = payload.connections().get(i);
+                if (connection.lastTransferred() == reading.transferred()
+                        && connection.status() == reading.status()) continue;
+                if (updated == null) updated = new java.util.ArrayList<>(data.connections);
+                var entry = new PylonSyncPayload.ConnectionEntry(connection.pos(), connection.displayName(),
+                        reading.transferred(), reading.status());
+                updated.set(i, entry);
+                var sources = CONNECTIONS_BY_TARGET.get(entry.pos());
+                if (sources != null) sources.replace(data.pos, entry);
             }
-            data.connections = List.copyOf(updated);
-            indexConnections(data);
+            if (updated != null) data.connections = List.copyOf(updated);
         }
         data.lastUpdatedTick = gameTime;
     }

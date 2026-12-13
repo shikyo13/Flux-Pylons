@@ -33,6 +33,13 @@ final class GadgetScreenRenderer {
                 screen.contentWidth() + 6, screen.contentBottom - screen.contentTop + 4, BORDER_DIM);
 
         renderHeader(screen, graphics);
+        if (screen.showTabs()) {
+            int count = GadgetScreen.Tab.values().length;
+            int width = (screen.panelWidth - OUTER_MARGIN * 2 - (count - 1) * 2) / count;
+            int x = screen.panelX + OUTER_MARGIN + screen.selectedTab.ordinal() * (width + 2);
+            int y = screen.panelY + HEADER_HEIGHT + TAB_HEIGHT;
+            graphics.fill(x, y, x + width, y + 2, ACCENT);
+        }
         switch (screen.selectedTab) {
             case NETWORKS -> renderNetworks(screen, graphics);
             case OVERVIEW -> renderOverview(screen, graphics);
@@ -94,6 +101,11 @@ final class GadgetScreenRenderer {
                     x, y + 44, screen.contentWidth(), TEXT_DIM);
         } else {
             int maxVisible = screen.visibleNetworkRows();
+            int hintY = screen.networkListY() + networks.size() * (BUTTON_HEIGHT + ROW_GAP) + 7;
+            if (hintY + 3 * font.lineHeight <= screen.contentBottom) {
+                drawWrapped(graphics, Component.translatable("screen.quantumflux.networks.choose"),
+                        x + 4, hintY, screen.contentWidth() - 8, TEXT_DIM);
+            }
             if (networks.size() > maxVisible) {
                 graphics.drawString(font, Component.translatable("screen.quantumflux.list.position",
                         screen.networkScroll + 1,
@@ -115,10 +127,9 @@ final class GadgetScreenRenderer {
         }
 
         Telemetry telemetry = telemetry(network.uuid());
-        graphics.fill(x, y, x + 9, y + 9, 0xFF000000 | network.color());
-        screen.drawText(graphics, Component.translatable("screen.quantumflux.overview.name",
-                network.name(), network.numericId()), x + 14, y, screen.contentWidth() - 14, ACCENT);
-        graphics.drawString(font, roleLabel(network), x + 14, y + 12, roleColor(network));
+        graphics.drawString(font, Component.translatable("screen.quantumflux.tab.overview"),
+                x, y, ACCENT);
+        graphics.drawString(font, roleLabel(network), x, y + 12, roleColor(network));
 
         var snapshot = ClientNetworkCache.snapshot(network.uuid());
         if (snapshot == null) {

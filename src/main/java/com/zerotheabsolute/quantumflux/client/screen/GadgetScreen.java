@@ -101,7 +101,6 @@ public final class GadgetScreen extends Screen {
     private EditBox memberField;
     private MaskedEditBox joinPasswordField;
 
-    private final List<NetworkRow> networkRows = new ArrayList<>();
     private final List<PylonRow> pylonRows = new ArrayList<>();
     private final List<ConnectionRow> connectionRows = new ArrayList<>();
     List<NetworkTelemetryPayload.PylonSummary> pylonSnapshot = List.of();
@@ -124,7 +123,6 @@ public final class GadgetScreen extends Screen {
 
     @Override
     protected void init() {
-        calculateLayout();
         if (!initialized) {
             createNameDraft = Component.translatable("screen.quantumflux.create.default_name").getString();
             selectedTab = getSelectedNetworkId() == null ? Tab.NETWORKS
@@ -140,14 +138,22 @@ public final class GadgetScreen extends Screen {
         if (panelWidth < 240) panelWidth = Math.max(1, width - 4);
         if (panelHeight < 190) panelHeight = Math.max(1, height - 4);
         panelX = (width - panelWidth) / 2;
+        if (selectedTab == Tab.NETWORKS && networkForm == NetworkForm.NONE) {
+            int rows = Math.max(1, ClientNetworkCache.getNetworks().size());
+            panelHeight = Math.min(panelHeight, 152 + rows * (BUTTON_HEIGHT + ROW_GAP));
+        }
         panelY = (height - panelHeight) / 2;
-        contentTop = panelY + HEADER_HEIGHT + TAB_HEIGHT + CONTENT_GAP;
+        contentTop = panelY + HEADER_HEIGHT + (showTabs() ? TAB_HEIGHT : 0) + CONTENT_GAP;
         contentBottom = panelY + panelHeight - STATUS_HEIGHT - CONTENT_GAP;
     }
 
+    boolean showTabs() {
+        return selectedTab != Tab.NETWORKS || getSelectedNetworkId() != null;
+    }
+
     private void rebuildWidgets(boolean focusPrimary) {
+        calculateLayout();
         clearWidgets();
-        networkRows.clear();
         pylonRows.clear();
         connectionRows.clear();
         createNameField = null;
@@ -156,7 +162,7 @@ public final class GadgetScreen extends Screen {
         memberField = null;
         joinPasswordField = null;
 
-        addTabButtons();
+        if (showTabs()) addTabButtons();
         Button guide = addRenderableWidget(Button.builder(Component.literal("?"),
                 ignored -> FluxTutorialScreen.open(this, selectedTab == Tab.NETWORKS ? 0
                         : selectedTab == Tab.PYLONS || selectedTab == Tab.OVERVIEW ? 3 : 2))
@@ -275,7 +281,6 @@ public final class GadgetScreen extends Screen {
             Button row = addButton(networkRowLabel(network), x, rowY, width, BUTTON_HEIGHT,
                     ignored -> chooseNetwork(network));
             row.setTooltip(Tooltip.create(networkTooltip(network)));
-            networkRows.add(new NetworkRow(network.uuid(), row));
         }
     }
 
@@ -675,10 +680,6 @@ public final class GadgetScreen extends Screen {
     }
 
     private void refreshDynamicLabels() {
-        for (NetworkRow row : networkRows) {
-            NetworkListSyncS2CPayload.NetworkSummary network = ClientNetworkCache.getNetwork(row.networkId());
-            if (network != null) row.button().setMessage(networkRowLabel(network));
-        }
         for (PylonRow row : pylonRows) {
             NetworkTelemetryPayload.PylonSummary data = pylonSummary(getSelectedNetworkId(), row.pos());
             if (data != null) {
@@ -1168,7 +1169,7 @@ public final class GadgetScreen extends Screen {
         result = result * 31 + java.util.Objects.hashCode(getSelectedNetworkId());
         result = result * 31 + java.util.Objects.hashCode(selectedPylonPos);
         UUID selectedId = getSelectedNetworkId();
-        if (selectedId != null) {
+        if (selectedId != null && selectedTab == Tab.PYLONS) {
             List<NetworkTelemetryPayload.PylonSummary> pylons = sortedPylons(selectedId);
             for (NetworkTelemetryPayload.PylonSummary entry : pylons) {
                 result = result * 31 + entry.pos().hashCode();
@@ -1179,8 +1180,9 @@ public final class GadgetScreen extends Screen {
                 result = result * 31 + data.redstoneMode.ordinal();
                 result = result * 31 + data.beamStyle.ordinal();
                 result = result * 31 + Boolean.hashCode(data.beamsVisible);
-                result = result * 31 + data.connections.stream()
-                        .map(PylonSyncPayload.ConnectionEntry::pos).toList().hashCode();
+                for (var connection : data.connections) {
+                    result = result * 31 + connection.pos().hashCode();
+                }
             }
         }
         if (selectedPylonPos != null) result = result * 31 + Boolean.hashCode(isNear(selectedPylonPos));
@@ -1245,7 +1247,6 @@ public final class GadgetScreen extends Screen {
     }
 
     private record ColorChoice(int color, String key) {}
-    private record NetworkRow(UUID networkId, Button button) {}
     private record PylonRow(BlockPos pos, Button button) {}
     private record ConnectionRow(int index, Button button) {}
 }
