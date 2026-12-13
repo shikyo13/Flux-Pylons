@@ -5,6 +5,8 @@ import com.zerotheabsolute.quantumflux.client.ClientNetworkCache;
 import com.zerotheabsolute.quantumflux.client.PylonReadout;
 import com.zerotheabsolute.quantumflux.client.PylonStatus;
 import com.zerotheabsolute.quantumflux.network.NetworkListSyncS2CPayload;
+import com.zerotheabsolute.quantumflux.util.BeamStyle;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -126,44 +128,49 @@ final class GadgetScreenRenderer {
             return;
         }
 
-        Telemetry telemetry = telemetry(network.uuid());
-        graphics.drawString(font, Component.translatable("screen.quantumflux.tab.overview"),
-                x, y, ACCENT);
-        graphics.drawString(font, roleLabel(network), x, y + 12, roleColor(network));
-
-        var snapshot = ClientNetworkCache.snapshot(network.uuid());
-        if (snapshot == null) {
+        var totals = ClientNetworkCache.totals(network.uuid());
+        if (totals == null) {
             drawWrapped(graphics, Component.translatable("screen.quantumflux.flow.no_telemetry"),
-                    x, y + 35, screen.contentWidth(), TEXT_DIM);
+                    x, y + 5, screen.contentWidth(), TEXT_DIM);
             return;
         }
 
-        PylonStatus status = PylonStatus.of(telemetry.energy(), telemetry.throughput(), telemetry.connections());
-        Component statusLabel = telemetry.loadedPylons() == 0
-                ? Component.translatable("screen.quantumflux.flow.no_loaded") : status.label();
-        graphics.drawString(font, statusLabel,
-                x + screen.contentWidth() - font.width(statusLabel), y + 12,
-                telemetry.loadedPylons() == 0 ? TEXT_DIM : status.color());
+        int width = screen.contentWidth();
+        int half = (width - 4) / 2;
+        int right = x + half + 4;
+        PylonStatus status = totals.status();
+        Component state = totals.totalPylons() == 0 ? label("no_posts")
+                : totals.loadedPylons() == 0 ? Component.translatable("screen.quantumflux.flow.no_loaded") : status.label();
+        int stateColor = totals.loadedPylons() == 0 ? TEXT_DIM : status.color();
+        graphics.fill(x, y, x + 3, y + 10, stateColor);
+        screen.drawText(graphics, state, x + 8, y + 1, width - font.width(roleLabel(network)) - 13, stateColor);
+        graphics.drawString(font, roleLabel(network), x + width - font.width(roleLabel(network)), y + 1, roleColor(network));
 
-        int barY = y + 30;
-        int pct = telemetry.capacity() > 0
-                ? (int) com.zerotheabsolute.quantumflux.util.Numbers.clamp(telemetry.energy() * 100L / telemetry.capacity(), 0L, 100L) : 0;
-        PylonReadout.renderMeter(graphics, x, barY + 14, screen.contentWidth(), 6,
-                telemetry.energy(), telemetry.capacity(), 0xFF000000 | network.color());
-        graphics.drawCenteredString(font, Component.translatable("screen.quantumflux.overview.energy_bar",
-                formatEnergy(telemetry.energy()), formatEnergy(telemetry.capacity()), pct),
-                x + screen.contentWidth() / 2, barY, TEXT);
+        meterCell(screen, graphics, x, y + 16, half, "power", formatRate(totals.throughput()) + " FE/t",
+                totals.throughput() > 0 ? GREEN : TEXT);
+        meterCell(screen, graphics, right, y + 16, width - half - 4, "minute",
+                formatRate(ClientNetworkCache.peak(network.uuid())) + " FE/t", TEXT);
+        int top = y + 49;
+        screen.drawText(graphics, Component.translatable("screen.quantumflux.overview.loaded_inline",
+                totals.loadedPylons(), totals.totalPylons()), x, top, half, TEXT_DIM);
+        screen.drawText(graphics, Component.translatable("screen.quantumflux.overview.links_inline",
+                totals.connections()), right, top, width - half - 4, TEXT_DIM);
+        int pct = totals.capacity() > 0 ? (int) Math.min(100, totals.energy() * 100L / totals.capacity()) : 0;
+        screen.drawText(graphics, Component.translatable("screen.quantumflux.overview.energy_bar",
+                formatEnergy(totals.energy()), formatEnergy(totals.capacity()), pct), x, top + 14, width, TEXT);
+        PylonReadout.renderMeter(graphics, x, top + 26, width, 6,
+                totals.energy(), totals.capacity(), 0xFF000000 | network.color());
+    }
 
-        int statsY = barY + 28;
-        int secondColumn = x + screen.contentWidth() / 2 + 4;
-        graphics.drawString(font, Component.translatable("screen.quantumflux.overview.loaded_inline",
-                telemetry.loadedPylons(), snapshot.pylons().size()), x, statsY, TEXT);
-        graphics.drawString(font, Component.translatable("screen.quantumflux.overview.links_inline",
-                telemetry.connections()), secondColumn, statsY, TEXT);
-        graphics.drawString(font, Component.translatable("screen.quantumflux.overview.output_inline",
-                formatRate(telemetry.throughput())), x, statsY + 14, TEXT);
-        graphics.drawString(font, Component.translatable("screen.quantumflux.overview.peak_inline",
-                formatRate(telemetry.peak())), secondColumn, statsY + 14, TEXT);
+    private static Component label(String name) {
+        return Component.translatable("screen.quantumflux.overview." + name);
+    }
+
+    private static void meterCell(GadgetScreen screen, GuiGraphics graphics, int x, int y, int width,
+                                  String name, String value, int color) {
+        graphics.fill(x, y, x + width, y + 28, BAR_BG);
+        screen.drawText(graphics, label(name), x + 5, y + 4, width - 10, TEXT_DIM);
+        screen.drawText(graphics, Component.literal(value), x + 5, y + 16, width - 10, color);
     }
 
     private static void renderPylons(GadgetScreen screen, GuiGraphics graphics) {
@@ -242,6 +249,50 @@ final class GadgetScreenRenderer {
         }
     }
 
+    private static final ResourceLocation SOLID = new ResourceLocation("quantumflux", "textures/misc/beam_core.png");
+    private static final ResourceLocation PULSE = new ResourceLocation("quantumflux", "textures/misc/beam_pulse.png");
+
+    private static void previewBeams(GadgetScreen screen, GuiGraphics graphics,
+                                     NetworkListSyncS2CPayload.NetworkSummary network) {
+        int width = (screen.contentWidth() - 4) / 3;
+        int y = screen.settingsBeamY() + BUTTON_HEIGHT;
+        int height = screen.beamPreviewHeight();
+        if (height < 14) return;
+        int length = width - 24;
+        int color = 0xFF000000 | network.color();
+        float phase = Math.floorMod(net.minecraft.Util.getMillis(), 1500L) / 1500f;
+        for (int index = 0; index < 3; index++) {
+            int x = screen.contentLeft() + index * (width + 2);
+            int line = y + height / 2;
+            graphics.fill(x, y, x + width, y + height, 0xFF10181E);
+            if (network.beamStyle() == index) {
+                graphics.fill(x, y + height - 2, x + width, y + height, ACCENT);
+            }
+            if (index == BeamStyle.PARTICLE.ordinal()) {
+                for (int spot = 0; spot < 6; spot++) {
+                    float progress = (phase + spot / 6f) % 1;
+                    int px = x + 12 + (int) (length * progress);
+                    graphics.fill(px - 1, line - 1, px + 2, line + 2, color);
+                }
+            } else {
+                boolean pulsing = index == BeamStyle.PULSE.ordinal();
+                int thickness = Math.min(pulsing ? 18 : 6, height - 2);
+                graphics.pose().pushPose();
+                graphics.pose().translate(x + 12, line + thickness / 2, 0);
+                graphics.pose().mulPose(com.mojang.math.Axis.ZN.rotationDegrees(90));
+                com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+                graphics.setColor(((color >> 16) & 255) / 255f, ((color >> 8) & 255) / 255f, (color & 255) / 255f, 1);
+                graphics.blit(pulsing ? PULSE : SOLID, 0, 0, 0f, pulsing ? -phase * length : 0f,
+                        thickness, length, thickness, length);
+                graphics.setColor(1, 1, 1, 1);
+                com.mojang.blaze3d.systems.RenderSystem.disableBlend();
+                graphics.pose().popPose();
+            }
+            graphics.fill(x + 7, line - 3, x + 12, line + 3, color);
+            graphics.fill(x + width - 12, line - 4, x + width - 6, line + 4, BORDER_DIM);
+        }
+    }
+
     private static void renderSettings(GadgetScreen screen, GuiGraphics graphics) {
         Font font = font();
         NetworkListSyncS2CPayload.NetworkSummary network = screen.selectedNetwork();
@@ -255,6 +306,15 @@ final class GadgetScreenRenderer {
             graphics.drawString(font, Component.translatable("screen.quantumflux.settings.color"),
                     x, screen.settingsColorY() - font.lineHeight - 3, TEXT_DIM);
         } else if (screen.settingsPage == GadgetScreen.SettingsPage.BEAMS) {
+            previewBeams(screen, graphics, network);
+            if (screen.hasBeamHintSpace()) {
+                int top = screen.beamHintY();
+                for (var line : font.split(screen.selectedBeamHint(network.beamStyle()), screen.contentWidth())) {
+                    if (top + font.lineHeight > screen.contentBottom) break;
+                    graphics.drawString(font, line, x, top, TEXT);
+                    top += font.lineHeight;
+                }
+            }
             graphics.drawString(font, Component.translatable("screen.quantumflux.settings.beam_style"),
                     x, screen.settingsBeamY() - font.lineHeight - 3, TEXT_DIM);
         } else if (screen.settingsPage == GadgetScreen.SettingsPage.ACCESS) {

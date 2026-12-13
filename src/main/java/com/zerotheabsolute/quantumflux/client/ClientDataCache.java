@@ -4,6 +4,7 @@ import com.zerotheabsolute.quantumflux.client.renderer.BeamEndpoints;
 import com.zerotheabsolute.quantumflux.network.PylonSyncPayload;
 import com.zerotheabsolute.quantumflux.network.PylonTelemetryPayload;
 import com.zerotheabsolute.quantumflux.util.BeamStyle;
+import com.zerotheabsolute.quantumflux.util.ConnectionStatus;
 import com.zerotheabsolute.quantumflux.util.PriorityMode;
 import com.zerotheabsolute.quantumflux.util.RedstoneMode;
 import net.minecraft.core.BlockPos;
@@ -32,6 +33,20 @@ public final class ClientDataCache {
 
     public static class PylonClientData {
         public final BlockPos pos;
+        private float load;
+        private double renderedAt = Double.NaN;
+
+        public float visualLoad(double now) {
+            float requested = outputEnabled && throughput > 0 ? 1.0f : 0.0f;
+            if (Double.isNaN(renderedAt) || now < renderedAt || now - renderedAt > 20) load = requested;
+            else {
+                float step = (float) (now - renderedAt) * (requested > load ? 0.15f : 0.08f);
+                load += Math.max(-step, Math.min(step, requested - load));
+            }
+            renderedAt = now;
+            return load * load * (3 - 2 * load);
+        }
+
         public final BeamEndpoints beamEndpoints = new BeamEndpoints();
         public int energy, maxEnergy;
         public double throughput, peakThroughput;
@@ -117,6 +132,7 @@ public final class ClientDataCache {
                         reading.transferred(), reading.status());
                 updated.set(i, entry);
                 var sources = CONNECTIONS_BY_TARGET.get(entry.pos());
+                invalidate(entry.pos());
                 if (sources != null) sources.replace(data.pos, entry);
             }
             if (updated != null) data.connections = List.copyOf(updated);
@@ -146,20 +162,63 @@ public final class ClientDataCache {
     }
 
     public static void clear() {
+        lastReceiver = null;
         CACHE.clear();
         CONNECTIONS_BY_TARGET.clear();
     }
 
+    public record Input(BlockPos pos, PylonSyncPayload.ConnectionEntry link, int color) {
+        public boolean delivering() {
+            return link.status() == ConnectionStatus.TRANSFERRING && link.lastTransferred() > 0;
+        }
+    }
+
+    public record Receiver(BlockPos target, List<Input> inputs, double rate, Input primary) {}
+
+    // Only the machine under the crosshair needs a sorted readout.
+    @Nullable private static Receiver lastReceiver;
+
+    private static void invalidate(BlockPos target) {
+        if (lastReceiver != null && target.equals(lastReceiver.target())) lastReceiver = null;
+    }
+
+    @Nullable
+    public static Receiver inspect(BlockPos target) {
+        if (lastReceiver != null && target.equals(lastReceiver.target())) return lastReceiver;
+        var sources = CONNECTIONS_BY_TARGET.get(target);
+        if (sources == null || sources.isEmpty()) return null;
+        var inputs = new java.util.ArrayList<Input>(sources.size());
+        long twentieths = 0;
+        for (var entry : sources.entrySet()) {
+            var link = entry.getValue();
+            var source = CACHE.get(entry.getKey());
+            int color = source == null ? 0xFF7FEFFF : 0xFF000000 | source.beamColor;
+            inputs.add(new Input(entry.getKey(), link, color));
+            twentieths += Math.round(link.lastTransferred() * 20);
+        }
+        if (inputs.isEmpty()) return null;
+        // Keep the rows in position order as the network alternates outputs.
+        inputs.sort(java.util.Comparator.comparing(Input::pos));
+        Input primary = inputs.get(0);
+        for (Input input : inputs) {
+            if (input.delivering() && (!primary.delivering()
+                    || input.link().lastTransferred() > primary.link().lastTransferred())) primary = input;
+        }
+        lastReceiver = new Receiver(target, List.copyOf(inputs), twentieths / 20.0, primary);
+        return lastReceiver;
+    }
+
     @Nullable
     public static LinkedTargetData getLinkedTarget(BlockPos target) {
-        Map<BlockPos, PylonSyncPayload.ConnectionEntry> pylons = CONNECTIONS_BY_TARGET.get(target);
-        if (pylons == null || pylons.isEmpty()) return null;
-        Map.Entry<BlockPos, PylonSyncPayload.ConnectionEntry> first = pylons.entrySet().iterator().next();
-        return new LinkedTargetData(first.getKey(), first.getValue());
+        var receiver = inspect(target);
+        if (receiver == null) return null;
+        var input = receiver.primary();
+        return new LinkedTargetData(input.pos(), input.link());
     }
 
     private static void indexConnections(PylonClientData data) {
         for (PylonSyncPayload.ConnectionEntry connection : data.connections) {
+            invalidate(connection.pos());
             CONNECTIONS_BY_TARGET.computeIfAbsent(connection.pos(), ignored -> new ConcurrentHashMap<>())
                     .put(data.pos, connection);
         }
@@ -167,6 +226,7 @@ public final class ClientDataCache {
 
     private static void removeConnectionIndex(PylonClientData data) {
         for (PylonSyncPayload.ConnectionEntry connection : data.connections) {
+            invalidate(connection.pos());
             CONNECTIONS_BY_TARGET.computeIfPresent(connection.pos(), (ignored, pylons) -> {
                 pylons.remove(data.pos);
                 return pylons.isEmpty() ? null : pylons;

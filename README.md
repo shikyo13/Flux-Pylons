@@ -12,7 +12,8 @@ Feed a pylon from a generator or energy cell, link machines with the handheld Fl
 
 - Wireless delivery to linked machines with an enabled external FE input.
 - Shared power between loaded pylons on the same network and dimension.
-- Live storage, output, machine status and recent output history.
+- Aim the active gadget at a machine to see which pylons are supplying it and which are paused.
+- Check stored energy and the last minute of output in the network overview.
 - Equal, round-robin and nearest-first delivery priorities.
 - Range, connection, transfer and buffer upgrades.
 - Redstone controls, network colors and adjustable beams and sound.

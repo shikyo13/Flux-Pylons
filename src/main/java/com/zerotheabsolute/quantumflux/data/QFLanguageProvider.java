@@ -54,7 +54,11 @@ public class QFLanguageProvider extends LanguageProvider {
         add("screen.quantumflux.guide.power.step1", "Pylons need a power source. Here, a generator supplies FE to the first pylon.");
         add("screen.quantumflux.guide.power.step2", "Loaded pylons on the same network share power. Only one needs a connection to the generator.");
         add("screen.quantumflux.guide.power.step3", "The second pylon fills the machine. When the machine is full, the moving pulses stop.");
-        add("screen.quantumflux.guide.power.step4", "A link stays saved when its machine unloads. Power can flow again once both chunks are loaded.");
+        add("screen.quantumflux.guide.power.step4", "The link stays saved while the machine is unloaded. Watch power resume when its chunk loads again.");
+        add("screen.quantumflux.guide.power.step5", "Aim the active gadget at a linked machine. Here one pylon supplies 125 FE/t and redstone pauses the other.");
+        add("screen.quantumflux.guide.power.step6", "Both pylons now supply 125 FE/t each. The machine receives 250 FE/t in total.");
+        add("screen.quantumflux.guide.power.step7", "Redstone pauses both outputs. The pause symbol appears on the gadget and the links stay saved.");
+        add("screen.quantumflux.guide.power.step8", "With both outputs enabled again, the machine is full. Power resumes automatically when the machine needs it.");
         add("screen.quantumflux.guide.status.step1", "No linked machines: assign a network and connect a machine with the gadget.");
         add("screen.quantumflux.guide.status.step2", "Waiting for power: the network has no available FE. Check its generators, cables and energy storage.");
         add("screen.quantumflux.guide.status.step3", "Transferring: energy is reaching linked machines. Open the pylon page to see delivery to each one.");
@@ -85,6 +89,9 @@ public class QFLanguageProvider extends LanguageProvider {
         add("subtitles.quantumflux.gadget_off", "Flux Gadget powers off");
         add("subtitles.quantumflux.pylon_hum", "Flux Pylon hums");
 
+        add("overlay.quantumflux.recent", "Input last second");
+        add("overlay.quantumflux.source", "Pylon %1$s, %2$s, %3$s");
+        add("overlay.quantumflux.additional", "+%s more linked pylons");
         add("overlay.quantumflux.pylon", "Pylon | Links %1$s/%2$s | Buffer %3$s FE");
         add("overlay.quantumflux.pylon.no_data", "Pylon telemetry unavailable");
         add("overlay.quantumflux.linked", "[%1$s, %2$s, %3$s] | %5$s | %4$s FE/t");
@@ -221,21 +228,31 @@ public class QFLanguageProvider extends LanguageProvider {
         ui("action.save", "Save");
         ui("action.set", "Set");
 
+        ui("overview.no_posts", "No pylons assigned");
+        ui("overview.power", "Output last second");
+        ui("overview.minute", "Peak in the last minute");
+        ui("overview.assign", "Use the active gadget on a pylon to add it to this network.");
+        ui("overview.visit", "Open Pylons to check locations. Move close enough to load a pylon before checking its power.");
+        ui("overview.redstone", "Redstone has paused every linked output. Open Pylons to check the signal mode, or change the signal at a pylon.");
+        ui("overview.standby", "Stored energy is available. Open Pylons and choose a link to check for a full machine, a disabled input or an unloaded chunk.");
+        ui("overview.supply", "Connect a generator or energy cell to a loaded pylon. Power is shared across the network.");
+        ui("history.inspect", "Point at a sample or use the arrow keys.");
         ui("overview.name", "%1$s #%2$s");
-        ui("overview.energy_bar", "Loaded storage: %1$s / %2$s FE (%3$s%%)");
+        ui("overview.energy_bar", "Stored %1$s / %2$s FE (%3$s%%)");
         ui("overview.pylons", "Loaded pylons:");
         ui("overview.loaded_total", "%1$s of %2$s");
         ui("overview.connections", "Connections:");
         ui("overview.throughput", "Throughput:");
         ui("overview.peak", "Peak in last minute:");
         ui("overview.telemetry_note", "Storage and output include every loaded pylon on this network. Unloaded buffers are unavailable and excluded.");
-        ui("overview.loaded_inline", "Loaded: %1$s / %2$s");
-        ui("overview.links_inline", "Loaded machine links: %s");
+        ui("overview.loaded_inline", "Pylons loaded %1$s / %2$s");
+        ui("overview.links_inline", "Machine links %s");
         ui("overview.output_inline", "Output: %s FE/t");
         ui("overview.peak_inline", "60s peak: %s FE/t");
-        ui("history.title", "Last 60 seconds");
-        ui("history.reading", "%1$ss ago: %2$s FE/t");
-        ui("history.help", "Use Left and Right to inspect samples, or point at the graph. Heights scale to this minute's peak. Gaps mean no sample was received; history is collected while this network is selected with an active gadget.");
+        ui("history.title", "Output history");
+        ui("history.window", "Last %s seconds");
+        ui("history.reading", "%1$s s ago   %2$s FE/t");
+        ui("history.help", "Use the arrow keys or point at a sample. Gaps indicate missing readings.");
         ui("unit.fe_per_tick", "%s FE/t");
 
         ui("pylons.heading", "Network Pylons");
@@ -250,7 +267,7 @@ public class QFLanguageProvider extends LanguageProvider {
         ui("pylons.output", "Output: %1$s FE/t | Peak: %2$s FE/t");
         ui("pylons.priority", "Distribution priority");
         ui("pylons.connections", "Machine links: %1$s / %2$s");
-        ui("pylons.connection_entry", "Unlink %1$s | %2$s | %3$s FE/t");
+        ui("pylons.connection_entry", "%1$s | %2$s | %3$s FE/t");
         ui("pylons.limits", "Range: %1$s blocks | Output limit: %2$s FE/t");
         ui("upgrades.title", "Pylon Upgrades");
         ui("upgrades.open", "Upgrades");
@@ -269,7 +286,7 @@ public class QFLanguageProvider extends LanguageProvider {
         ui("upgrade_slot.throughput", "Output");
         ui("upgrade_slot.buffer", "Buffer");
         ui("pylons.unknown_machine", "Unknown machine");
-        ui("pylons.unlink_tooltip", "Unlink machine at %s");
+        ui("pylons.unlink_tooltip", "Select to review the link at %s before removing it.");
         ui("pylons.unlink_all", "Unlink All Machines");
         ui("pylons.confirm_unlink_all", "Confirm Unlink All");
 
@@ -279,9 +296,17 @@ public class QFLanguageProvider extends LanguageProvider {
         ui("settings.members", "Members");
         ui("settings.network_name", "Network name");
         ui("settings.color", "Network color");
-        ui("settings.beam_style", "Beam style");
-        ui("settings.beams_on", "Beam Visibility: On");
-        ui("settings.beams_off", "Beam Visibility: Off");
+        ui("pylons.confirm_one", "Unlink %s");
+        ui("settings.visibility_hint", "Show or hide beams on this network. Energy delivery continues either way.");
+        ui("beam.solid_hint", "A continuous line brightens while energy flows.");
+        ui("beam.pulse_hint", "Bright pulses travel from the pylon to each machine receiving power.");
+        ui("beam.particle_hint", "Moving particles follow the link during transfers. No line remains when idle.");
+        ui("priority.equal_hint", "Share power between machines that can accept it. Unused power goes to the others.");
+        ui("priority.round_robin_hint", "Offer the available power to each machine in turn. The next transfer starts where the last one stopped.");
+        ui("priority.nearest_first_hint", "Supply the nearest machine first. Machines farther away get the remaining power.");
+        ui("settings.beam_style", "Beam style during transfer");
+        ui("settings.beams_on", "Beams visible");
+        ui("settings.beams_off", "Beams hidden");
         ui("settings.beams_unknown", "Beam Visibility: No Loaded Pylon");
         ui("settings.beams_unknown_tooltip", "Current state is unavailable. The server will update loaded pylons.");
         ui("settings.no_loaded_pylons", "No loaded pylon telemetry is available.");
