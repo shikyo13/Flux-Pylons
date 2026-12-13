@@ -25,6 +25,8 @@ public final class ClientNetworkCache {
 
     private static final class LiveNetwork {
         NetworkTelemetryPayload snapshot;
+        List<HistoryPoint> samples = List.of();
+        double peak;
         long lastClientTick;
         long latestSample = Long.MIN_VALUE;
         final ArrayDeque<HistoryPoint> history = new ArrayDeque<>();
@@ -33,7 +35,10 @@ public final class ClientNetworkCache {
     private ClientNetworkCache() {}
 
     public static void receive(List<NetworkListSyncS2CPayload.NetworkSummary> incoming) {
-        networks = List.copyOf(incoming);
+        var ordered = new java.util.ArrayList<>(incoming);
+        ordered.sort(java.util.Comparator.comparing(NetworkListSyncS2CPayload.NetworkSummary::isOwner).reversed()
+                .thenComparingInt(NetworkListSyncS2CPayload.NetworkSummary::numericId));
+        networks = List.copyOf(ordered);
         LIVE.keySet().removeIf(id -> {
             var network = getNetwork(id);
             return network == null || (!network.isMember() && network.accessMode() != 1);
@@ -56,6 +61,11 @@ public final class ClientNetworkCache {
                 || payload.sampleTick() - data.history.getFirst().sampleTick() >= 1_200)) {
             data.history.removeFirst();
         }
+        data.samples = List.copyOf(data.history);
+        data.peak = 0;
+        for (HistoryPoint point : data.history) {
+            data.peak = Math.max(data.peak, point.throughput());
+        }
         // Refresh insertion order, retaining only the most recently viewed networks.
         LIVE.remove(payload.networkId());
         LIVE.put(payload.networkId(), data);
@@ -67,9 +77,14 @@ public final class ClientNetworkCache {
         return data == null ? null : data.snapshot;
     }
 
+    public static double peak(UUID networkId) {
+        LiveNetwork data = LIVE.get(networkId);
+        return data == null || data.snapshot == null ? 0 : data.peak;
+    }
+
     public static List<HistoryPoint> history(UUID networkId) {
         LiveNetwork data = LIVE.get(networkId);
-        return data == null || data.snapshot == null ? List.of() : List.copyOf(data.history);
+        return data == null || data.snapshot == null ? List.of() : data.samples;
     }
 
     public static void tick(long gameTime) {

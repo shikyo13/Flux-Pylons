@@ -24,9 +24,9 @@ final class FluxTutorialScenes {
 
     private FluxTutorialScenes() {}
 
-    static double[] durations() { return new double[] {24, 24, 24, 36, 24}; }
+    static double[] durations() { return new double[] {24, 30, 24, 36, 24}; }
     static Component title(int chapter) { return text(CHAPTERS[chapter] + ".title"); }
-    static int stepCount(int chapter) { return chapter == 3 ? 6 : 4; }
+    static int stepCount(int chapter) { return chapter == 3 ? 6 : chapter == 1 ? 5 : 4; }
     static int step(int chapter, double time) { return Math.min(stepCount(chapter) - 1, (int) (time / STEP_SECONDS)); }
     static Component caption(int chapter, double time) {
         return text(CHAPTERS[chapter] + ".step" + (step(chapter, time) + 1));
@@ -55,71 +55,122 @@ final class FluxTutorialScenes {
     }
 
     private static void setup(GuiGraphics graphics, int step, double time) {
-        model(graphics, step == 0 && time < 2 ? Assets.GADGET_OFF : Assets.GADGET, 72, 96, 76);
-        label(graphics, Assets.GADGET.getHoverName(), 72, 150, TEXT);
-        if (step >= 2) {
-            model(graphics, Assets.PYLON, 228, 88 + 8 * (1 - TutorialTimeline.transition(time, 12, 13)), 108);
-            label(graphics, Assets.PYLON.getHoverName(), 228, 150, TEXT);
+        double local = time % STEP_SECONDS;
+        if (step == 0) {
+            model(graphics, local < 2 ? Assets.GADGET_OFF : Assets.GADGET, 240, 86, 111);
+            control(graphics, true, 24, 17);
+            cursor(graphics, 259, 81, local >= 2 && local < 2.65);
+            label(graphics, Assets.GADGET.getHoverName(), 240, 150, TEXT);
+        } else if (step == 1) {
+            model(graphics, Assets.GADGET, 124, 90, 98);
+            control(graphics, false, 24, 17);
+            panel(graphics, 221, 23, 195, 128);
+            if (local < 1.4) {
+                demoButton(graphics, 244, 76, 149, Component.translatable("screen.quantumflux.networks.new"));
+                cursor(graphics, 307, 85, local > 0.85);
+            } else if (local < 4.9) {
+                label(graphics, Component.translatable("screen.quantumflux.create.title"), 318, 35, ACCENT);
+                graphics.drawString(Minecraft.getInstance().font, Component.translatable("screen.quantumflux.create.name"),
+                        236, 53, TEXT, false);
+                graphics.fill(236, 65, 400, 82, 0xFF060B0D);
+                graphics.renderOutline(236, 65, 164, 17, ACCENT);
+                String name = text("example_network").getString();
+                int letters = Math.min(name.length(), (int) ((local - 1.4) * 5));
+                graphics.drawString(Minecraft.getInstance().font, name.substring(0, letters), 241, 70, TEXT, false);
+                for (int index = 0; index < SWATCHES.length; index++) {
+                    int x = 236 + index * 21;
+                    graphics.fill(x, 89, x + 16, 100, SWATCHES[index]);
+                }
+                demoButton(graphics, 236, 114, 164, Component.translatable("screen.quantumflux.action.create"));
+                cursor(graphics, 311, 73 + (int) (49 * TutorialTimeline.transition(local, 3.1, 4.2)), local >= 4.2);
+            } else {
+                label(graphics, text("selected"), 318, 68, TEXT);
+                label(graphics, text("example_network"), 318, 89, ACCENT);
+            }
+        } else if (step == 2) {
+            model(graphics, Assets.GADGET, 125, 100, 86);
+            model(graphics, Assets.PYLON, 334, 89 + 9 * (1 - TutorialTimeline.transition(local, 0, 1)), 124);
+            control(graphics, false, 24, 17);
+            double travel = TutorialTimeline.transition(local, .7, 2.1);
+            cursor(graphics, 145 + (int) (185 * travel), 94, local >= 2.1 && local < 2.8);
+            label(graphics, text("example_network"), 125, 151, ACCENT);
+            label(graphics, local >= 2.1 ? text("example_network") : Assets.PYLON.getHoverName(), 334, 151,
+                    local >= 2.1 ? ACCENT : TEXT);
+        } else {
+            double fill = TutorialTimeline.transition(local, 1.4, 5);
+            node(graphics, 115, 96, text("source"), 1, COPPER);
+            beam(graphics, 141, 96, 306, 96, TutorialTimeline.transition(local, 0, 1.4),
+                    local >= 1.4 ? time : -1, COPPER);
+            label(graphics, text("input"), 224, 75, COPPER);
+            model(graphics, Assets.PYLON, 331, 84, 119);
+            graphics.fill(278, 144, 384, 150, 0xFF35464C);
+            graphics.fill(278, 144, 278 + (int) (106 * fill), 150, ACCENT);
         }
-        if (step >= 1) {
-            panel(graphics, 295, 26, 174, 117);
-            graphics.fill(296, 27, 468, 46, 0xFF2B3034);
-            label(graphics, Component.translatable("screen.quantumflux.create.title"), 382, 33, ACCENT);
-            graphics.drawString(Minecraft.getInstance().font, Component.translatable("screen.quantumflux.create.name"), 305, 54, TEXT, false);
-            graphics.fill(305, 68, 459, 85, 0xFF060B0D);
-            graphics.renderOutline(305, 68, 154, 17, step == 1 ? ACCENT : 0xFF4D585B);
-            String name = text("example_network").getString();
-            int letters = step == 1 ? com.zerotheabsolute.quantumflux.util.Numbers.clamp((int) ((time - 6) * 4), 0, name.length()) : name.length();
-            graphics.drawString(Minecraft.getInstance().font, name.substring(0, letters), 310, 73, TEXT, false);
-            demoButton(graphics, 305, 112, 154, Component.translatable("screen.quantumflux.action.create"));
-            for (int color = 0; color < 8; color++) graphics.fill(306 + color * 19, 93, 320 + color * 19, 104,
-                    new int[] {ACCENT, 0xFF00CED1, 0xFF4169E1, 0xFF9B59B6, 0xFFFF69B4, 0xFFFF4444, COPPER, TEXT}[color]);
-            if (step == 1) cursor(graphics, 342, 77 + (int) (41 * TutorialTimeline.transition(time, 9, 10)), time >= 10 && time < 11);
-        }
-        if (step == 3) {
-            node(graphics, 164, 50, text("source"), 1, COPPER);
-            beam(graphics, 190, 50, 219, 97, 1, time, COPPER);
-        }
-        control(graphics, step == 0, 24, 18);
-        if (step == 0) cursor(graphics, 87, 88, time >= 2 && time < 3);
-        if (step == 2) cursor(graphics, 229, 103, time >= 14 && time < 15);
     }
 
+    private static final int[] SWATCHES = {ACCENT, 0xFF00CED1, 0xFF4169E1, 0xFF9B59B6,
+            0xFFFF69B4, 0xFFFF4444, COPPER, TEXT};
+
     private static void linking(GuiGraphics graphics, int step, double time) {
-        int[][] nodes = {{340, 39}, {382, 95}, {324, 145}};
-        for (int index = 0; index < nodes.length; index++) {
-            boolean linked = step >= 1 && (index == 0 || step >= 2);
-            double progress = index == 0 ? TutorialTimeline.transition(time, 7, 9)
-                    : TutorialTimeline.transition(time, 13 + index, 14 + index);
-            if (linked) beam(graphics, 180, 89, nodes[index][0] - 26, nodes[index][1], progress, -1, ACCENT);
-            node(graphics, nodes[index][0], nodes[index][1], text("machine"), 0, linked ? ACCENT : MUTED);
+        double local = time % STEP_SECONDS;
+        boolean clicked = local >= 1.7;
+        boolean first = step > 1 || (step == 1 && clicked);
+        boolean second = (step == 2 && clicked) || (step == 3 && !clicked);
+        if (first) beam(graphics, 185, 76, 334, 46,
+                step == 1 ? TutorialTimeline.transition(local, 1.7, 2.45) : 1, -1, ACCENT);
+        if (second) beam(graphics, 185, 76, 334, 127,
+                step == 2 ? TutorialTimeline.transition(local, 1.7, 2.45) : 1, -1, ACCENT);
+        node(graphics, 360, 46, text("machine"), 0, first ? ACCENT : MUTED);
+        node(graphics, 360, 127, text("machine"), 0, second ? ACCENT : MUTED);
+        model(graphics, Assets.PYLON, 180, 88, 130);
+        model(graphics, Assets.GADGET, 66, 105, 67);
+        if (step > 0 || clicked) {
+            boolean done = step == 4 && clicked;
+            label(graphics, text(done ? "linking_finished" : "linking_active"), 68, 151, done ? TEXT : ACCENT);
         }
-        model(graphics, Assets.PYLON, 176, 91, 126);
-        model(graphics, Assets.GADGET, 66, 119, 56);
-        label(graphics, text(step == 3 ? "linking_finished" : "linking_active"), 70, 154, step == 3 ? MUTED : ACCENT);
-        if (step == 0) graphics.renderOutline(129, 27, 94, 112, COPPER);
-        control(graphics, step == 0, 24, 18);
-        int targetX = step == 0 ? 177 : step == 1 ? 341 : step == 2 ? 325 : 269;
-        int targetY = step == 0 ? 90 : step == 1 ? 39 : step == 2 ? 145 : 23;
-        double travel = TutorialTimeline.transition(time % STEP_SECONDS, 0, 1.3);
-        cursor(graphics, (int) (176 + (targetX - 176) * travel), (int) (90 + (targetY - 90) * travel), time % STEP_SECONDS > 1.3 && time % STEP_SECONDS < 2.3);
+        control(graphics, step == 0 || step == 3, 22, 14);
+        int targetX = step == 0 ? 179 : step == 4 ? 254 : 360;
+        int targetY = step == 0 ? 90 : step == 1 ? 46 : step == 4 ? 26 : 127;
+        double travel = TutorialTimeline.transition(local, 0, 1.7);
+        cursor(graphics, (int) (101 + (targetX - 101) * travel), (int) (90 + (targetY - 90) * travel),
+                clicked && local < 2.35);
     }
 
     private static void power(GuiGraphics graphics, int step, double time) {
-        boolean powered = step > 0;
-        double flowTime = powered ? time : -1;
-        beam(graphics, 71, 97, 147, 97, 1, flowTime, COPPER);
-        beam(graphics, 177, 90, 280, 90, 1, flowTime, ACCENT);
-        beam(graphics, 306, 83, 394, 44, 1, step >= 2 ? flowTime : -1, ACCENT);
-        beam(graphics, 306, 99, 394, 111, 1, step >= 2 ? flowTime : -1, ACCENT);
-        node(graphics, 45, 97, text("source"), powered ? 1 : 0, COPPER);
-        model(graphics, Assets.PYLON, 161, 91, 108);
-        model(graphics, Assets.PYLON, 291, 91, 108);
-        node(graphics, 420, 44, text("machine"), step >= 2 ? .35 + .15 * Math.sin(time) : 0, ACCENT);
-        node(graphics, 420, 111, text("machine"), step >= 2 ? .7 + .1 * Math.sin(time) : 0, ACCENT);
-        label(graphics, text("input"), 102, 77, COPPER);
-        label(graphics, text(step == 3 ? "loaded_only" : "wireless"), 244, 155, ACCENT);
-        label(graphics, text("example"), 79, 18, MUTED);
+        double local = time % STEP_SECONDS;
+        boolean sharing = step >= 1;
+        boolean loaded = step < 3 || local < 1.5;
+        double fill = step < 2 ? 0 : step == 2 ? TutorialTimeline.transition(local, 0, 4.25) : .3 + local * .1;
+        boolean sending = step >= 2 && loaded && fill < 1;
+        label(graphics, text("example"), 76, 18, MUTED);
+        node(graphics, 45, 88, text("source"), 1, COPPER);
+        beam(graphics, 71, 88, 141, 88, 1, step < 2 || sending ? time : -1, COPPER);
+        label(graphics, text("input"), 103, 70, COPPER);
+        model(graphics, Assets.PYLON, 158, 88, 110);
+        if (sharing) {
+            model(graphics, Assets.PYLON, 291, 88, 110);
+            label(graphics, text("example_network"), 158, 150, ACCENT);
+            label(graphics, text("example_network"), 291, 150, ACCENT);
+        }
+        if (step == 1) {
+            double share = TutorialTimeline.transition(local, .6, 3.7) * .5;
+            for (int index = 0; index < 2; index++) {
+                int x = 115 + 133 * index;
+                graphics.fill(x, 135, x + 86, 141, 0xFF35464C);
+                graphics.fill(x, 135, x + (int) (86 * (index == 0 ? 1 - share : share)), 141, ACCENT);
+            }
+        }
+        if (step >= 2) {
+            if (loaded) {
+                beam(graphics, 307, 87, 389, 87, 1, sending ? time : -1, sending ? ACCENT : MUTED);
+                node(graphics, 415, 87, text("machine"), fill, ACCENT);
+                label(graphics, text(sending ? "accepting" : "full"), 416, 51, sending ? ACCENT : TEXT);
+            } else {
+                graphics.renderOutline(388, 70, 54, 34, MUTED);
+                label(graphics, text("unloaded"), 415, 83, TEXT);
+                label(graphics, text("loaded_only"), 401, 119, MUTED);
+            }
+        }
     }
 
     private static void status(GuiGraphics graphics, int step, double time) {
@@ -223,11 +274,15 @@ final class FluxTutorialScenes {
 
     private static void beam(GuiGraphics graphics, int x1, int y1, int x2, int y2, double progress, double time, int color) {
         int steps = Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1));
-        for (int step = 0; step <= steps * progress; step++) {
-            double fraction = step / (double) Math.max(1, steps);
-            int x = (int) Math.round(x1 + (x2 - x1) * fraction);
-            int y = (int) Math.round(y1 + (y2 - y1) * fraction);
-            graphics.fill(x, y, x + 1, y + 1, color);
+        if (y1 == y2 && x2 >= x1) {
+            graphics.fill(x1, y1, x1 + (int) (steps * progress) + 1, y1 + 1, color);
+        } else {
+            for (int step = 0; step <= steps * progress; step++) {
+                double fraction = step / (double) Math.max(1, steps);
+                int x = (int) Math.round(x1 + (x2 - x1) * fraction);
+                int y = (int) Math.round(y1 + (y2 - y1) * fraction);
+                graphics.fill(x, y, x + 1, y + 1, color);
+            }
         }
         if (time < 0) return;
         for (int pulse = 0; pulse < 3; pulse++) {

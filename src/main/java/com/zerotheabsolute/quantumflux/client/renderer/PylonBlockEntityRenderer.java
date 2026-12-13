@@ -9,6 +9,7 @@ import com.zerotheabsolute.quantumflux.client.ClientDataCache;
 import com.zerotheabsolute.quantumflux.network.PylonSyncPayload;
 import com.zerotheabsolute.quantumflux.util.BeamRenderQuality;
 import com.zerotheabsolute.quantumflux.util.BeamStyle;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -26,14 +27,14 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.Set;
 
 /** Renders bounded, client-configurable pylon energy effects and connection beams. */
 public final class PylonBlockEntityRenderer implements BlockEntityRenderer<QuantumPylonBlockEntity> {
 
     private static final ResourceLocation BEAM_CORE_TEXTURE =
             new ResourceLocation(QuantumFlux.MODID, "textures/misc/beam_core.png");
+    private static final ResourceLocation BEAM_PULSE_TEXTURE =
+            new ResourceLocation(QuantumFlux.MODID, "textures/misc/beam_pulse.png");
     private static final ResourceLocation BEAM_GLOW_TEXTURE =
             new ResourceLocation(QuantumFlux.MODID, "textures/misc/beam_glow.png");
     private static final ResourceLocation ENERGY_ORB_TEXTURE =
@@ -50,6 +51,8 @@ public final class PylonBlockEntityRenderer implements BlockEntityRenderer<Quant
     private static final float[] RING_INCLINATIONS = {26.0f, -54.0f};
     private static final float[] RING_SPEEDS = {0.017f, -0.012f};
 
+    private final LongOpenHashSet renderedTargets = new LongOpenHashSet();
+
     public PylonBlockEntityRenderer(BlockEntityRendererProvider.Context context) {
     }
 
@@ -65,12 +68,12 @@ public final class PylonBlockEntityRenderer implements BlockEntityRenderer<Quant
         int renderDistance = QFConfig.MAX_BEAM_RENDER_DISTANCE.get();
         if (cameraPos.distanceToSqr(
                 pylonPos.getX() + 0.5,
-                pylonPos.getY() + 1.0,
+                pylonPos.getY() + CORE_Y,
                 pylonPos.getZ() + 0.5) > (double) renderDistance * renderDistance) {
             return;
         }
 
-        float time = level.getGameTime() + partialTick;
+        double time = level.getGameTime() + (double) partialTick;
         if (data.isPowered()) {
             renderPylonCore(poseStack, bufferSource, data, time);
         }
@@ -80,29 +83,24 @@ public final class PylonBlockEntityRenderer implements BlockEntityRenderer<Quant
             return;
         }
 
-        renderConnectionBeams(poseStack, bufferSource, pylonPos, cameraPos, data, time);
+        renderConnectionBeams(level, poseStack, bufferSource, pylonPos, cameraPos, data, time);
     }
 
-    private void renderConnectionBeams(PoseStack poseStack, MultiBufferSource bufferSource,
+    private void renderConnectionBeams(Level level, PoseStack poseStack, MultiBufferSource bufferSource,
                                        BlockPos pylonPos, Vec3 cameraPos,
-                                       ClientDataCache.PylonClientData data, float time) {
+                                       ClientDataCache.PylonClientData data, double time) {
         float red = colorChannel(data.beamColor, 16);
         float green = colorChannel(data.beamColor, 8);
         float blue = colorChannel(data.beamColor, 0);
         float glowIntensity = Mth.clamp(data.glowIntensity, 0.2f, 1.5f);
 
-        float coreAlpha = 0.78f;
-        float glowAlpha = 0.30f;
-        float widthMultiplier = 1.0f;
-        float uvOffset = 0.0f;
-        if (data.beamStyle == BeamStyle.PULSE) {
-            float pulseTime = time * Mth.clamp(data.pulseSpeed, 0.1f, 5.0f);
-            float pulse = 0.5f + 0.5f * Mth.sin(pulseTime * 0.12f);
-            coreAlpha = 0.62f + 0.18f * pulse;
-            glowAlpha = 0.20f + 0.13f * pulse;
-            widthMultiplier = 0.90f + 0.15f * pulse;
-            uvOffset = Mth.frac(pulseTime * 0.025f);
-        }
+        boolean pulsing = data.beamStyle == BeamStyle.PULSE;
+        float coreAlpha = pulsing ? 0.96f : 0.83f;
+        float glowAlpha = 0.33f;
+        // V increases toward the receiver. Scrolling backward moves the bright part outward.
+        float scroll = pulsing
+                ? (float) (-(time * Mth.clamp(data.pulseSpeed, 0.1f, 5.0f) * 0.064) % 1.0)
+                : 0.0f;
 
         boolean seeThrough = QFConfig.RENDER_BEAMS_THROUGH_BLOCKS.get();
         BeamRenderQuality quality = BeamRenderQuality.parse(QFConfig.BEAM_RENDER_QUALITY.get());
@@ -115,10 +113,11 @@ public final class PylonBlockEntityRenderer implements BlockEntityRenderer<Quant
         float coreRed = red * 0.55f + 0.45f;
         float coreGreen = green * 0.55f + 0.45f;
         float coreBlue = blue * 0.55f + 0.45f;
-        Set<Long> renderedTargets = new HashSet<>();
-        var beams = new ArrayList<BeamSegment>();
+        renderedTargets.clear();
+        var beams = new ArrayList<BeamSegment>(data.connections.size());
 
-        for (PylonSyncPayload.ConnectionEntry connection : data.connections) {
+        for (int slot = 0; slot < data.connections.size(); slot++) {
+            PylonSyncPayload.ConnectionEntry connection = data.connections.get(slot);
             BlockPos target = connection.pos();
             if (target == null || !connection.status().showsBeam() || !renderedTargets.add(target.asLong())) {
                 continue;
@@ -129,7 +128,8 @@ public final class PylonBlockEntityRenderer implements BlockEntityRenderer<Quant
                 continue;
             }
 
-            Vector3f end = targetFaceEndpoint(pylonPos, target, start);
+            Vector3f end = data.beamEndpoints.resolve(
+                    level, pylonPos, target, start, slot, data.connections.size());
             // Charged but idle links remain visible as faint guides. Only
             // measured delivery receives the full field brightness.
             float activity = connection.lastTransferred() > 0 ? 1.0f : 0.22f;
@@ -140,23 +140,26 @@ public final class PylonBlockEntityRenderer implements BlockEntityRenderer<Quant
         // These custom render types share the source's fallback builder. Asking
         // for the glow buffer finishes the core buffer, so emit each whole pass
         // before requesting another type; never retain a consumer across that switch.
-        RenderType coreType = QFRenderTypes.softEmissive(BEAM_CORE_TEXTURE, seeThrough);
+        RenderType coreType = QFRenderTypes.softEmissive(
+                pulsing ? BEAM_PULSE_TEXTURE : BEAM_CORE_TEXTURE, seeThrough);
         VertexConsumer coreConsumer = bufferSource.getBuffer(coreType);
         for (BeamSegment beam : beams) {
             Vector3f end = beam.end();
             float activity = beam.activity();
+            float uvOffset = activity == 1.0f ? scroll : 0.0f;
+            float uvScale = pulsing && activity == 1.0f ? 0.25f : 0.0f;
             switch (quality) {
                 case LOW -> renderBillboardBeam(poseStack, coreConsumer, start, end,
                         cameraX, cameraY, cameraZ,
-                        BEAM_GLOW_WIDTH * 0.45f * glowIntensity * widthMultiplier,
-                        coreRed, coreGreen, coreBlue, coreAlpha * activity, uvOffset);
+                        BEAM_GLOW_WIDTH * 0.45f * glowIntensity,
+                        coreRed, coreGreen, coreBlue, coreAlpha * activity, uvOffset, uvScale);
                 case MEDIUM -> renderBillboardBeam(poseStack, coreConsumer, start, end,
                         cameraX, cameraY, cameraZ,
                         BEAM_CORE_WIDTH * 1.35f * glowIntensity,
-                        coreRed, coreGreen, coreBlue, coreAlpha * activity, uvOffset);
+                        coreRed, coreGreen, coreBlue, coreAlpha * activity, uvOffset, uvScale);
                 case HIGH -> renderCrossQuads(poseStack, coreConsumer, start, end,
                         BEAM_CORE_WIDTH * glowIntensity,
-                        coreRed, coreGreen, coreBlue, coreAlpha * activity, uvOffset);
+                        coreRed, coreGreen, coreBlue, coreAlpha * activity, uvOffset, uvScale);
             }
         }
         if (quality != BeamRenderQuality.LOW) {
@@ -165,8 +168,8 @@ public final class PylonBlockEntityRenderer implements BlockEntityRenderer<Quant
             for (BeamSegment beam : beams) {
                 renderBillboardBeam(poseStack, glowConsumer, start, beam.end(),
                         cameraX, cameraY, cameraZ,
-                        BEAM_GLOW_WIDTH * glowIntensity * widthMultiplier,
-                        red, green, blue, glowAlpha * beam.activity(), uvOffset);
+                        BEAM_GLOW_WIDTH * glowIntensity,
+                        red, green, blue, glowAlpha * beam.activity(), 0.0f, 0.0f);
             }
         }
     }
@@ -175,7 +178,7 @@ public final class PylonBlockEntityRenderer implements BlockEntityRenderer<Quant
 
     private void renderCrossQuads(PoseStack poseStack, VertexConsumer consumer,
                                   Vector3f start, Vector3f end, float width,
-                                  float red, float green, float blue, float alpha, float uvOffset) {
+                                  float red, float green, float blue, float alpha, float uvOffset, float uvScale) {
         Vector3f direction = new Vector3f(end).sub(start);
         float length = direction.length();
         if (length < 0.01f) return;
@@ -189,16 +192,16 @@ public final class PylonBlockEntityRenderer implements BlockEntityRenderer<Quant
         Matrix4f matrix = poseStack.last().pose();
 
         emitQuad(matrix, consumer, start, end, perpendicularA,
-                red, green, blue, alpha, uvOffset, length);
+                red, green, blue, alpha, uvOffset, length * uvScale);
         emitQuad(matrix, consumer, start, end, perpendicularB,
-                red, green, blue, alpha, uvOffset, length);
+                red, green, blue, alpha, uvOffset, length * uvScale);
     }
 
     private void renderBillboardBeam(PoseStack poseStack, VertexConsumer consumer,
                                      Vector3f start, Vector3f end,
                                      float cameraX, float cameraY, float cameraZ,
                                      float width, float red, float green, float blue,
-                                     float alpha, float uvOffset) {
+                                     float alpha, float uvOffset, float uvScale) {
         Vector3f direction = new Vector3f(end).sub(start);
         float length = direction.length();
         if (length < 0.01f) return;
@@ -228,10 +231,10 @@ public final class PylonBlockEntityRenderer implements BlockEntityRenderer<Quant
                 .color(red, green, blue, alpha).uv(0.0f, uvOffset).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(FULLBRIGHT)
                 .normal(normal.x(), normal.y(), normal.z()).endVertex();
         consumer.vertex(matrix, end.x() - perpendicularEnd.x(), end.y() - perpendicularEnd.y(), end.z() - perpendicularEnd.z())
-                .color(red, green, blue, alpha).uv(0.0f, uvOffset + length).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(FULLBRIGHT)
+                .color(red, green, blue, alpha).uv(0.0f, uvOffset + length * uvScale).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(FULLBRIGHT)
                 .normal(normal.x(), normal.y(), normal.z()).endVertex();
         consumer.vertex(matrix, end.x() + perpendicularEnd.x(), end.y() + perpendicularEnd.y(), end.z() + perpendicularEnd.z())
-                .color(red, green, blue, alpha).uv(1.0f, uvOffset + length).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(FULLBRIGHT)
+                .color(red, green, blue, alpha).uv(1.0f, uvOffset + length * uvScale).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(FULLBRIGHT)
                 .normal(normal.x(), normal.y(), normal.z()).endVertex();
         consumer.vertex(matrix, start.x() + perpendicularStart.x(), start.y() + perpendicularStart.y(), start.z() + perpendicularStart.z())
                 .color(red, green, blue, alpha).uv(1.0f, uvOffset).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(FULLBRIGHT)
@@ -258,8 +261,13 @@ public final class PylonBlockEntityRenderer implements BlockEntityRenderer<Quant
                 .normal(normal.x(), normal.y(), normal.z()).endVertex();
     }
 
+    // Keep partial ticks smooth even after the world clock exceeds float precision.
+    private static float phase(double time, double speed) {
+        return (float) ((time * speed) % (2.0 * Math.PI));
+    }
+
     private void renderPylonCore(PoseStack poseStack, MultiBufferSource bufferSource,
-                                 ClientDataCache.PylonClientData data, float time) {
+                                 ClientDataCache.PylonClientData data, double time) {
         float charge = data.maxEnergy > 0
                 ? Mth.clamp((float) data.energy / data.maxEnergy, 0.0f, 1.0f)
                 : 0.0f;
@@ -269,15 +277,15 @@ public final class PylonBlockEntityRenderer implements BlockEntityRenderer<Quant
     }
 
     private void renderEnergyOrb(PoseStack poseStack, MultiBufferSource bufferSource,
-                                 int color, float charge, float time) {
+                                 int color, float charge, double time) {
         VertexConsumer consumer = bufferSource.getBuffer(
                 QFRenderTypes.softEmissive(ENERGY_ORB_TEXTURE, false));
         float red = colorChannel(color, 16);
         float green = colorChannel(color, 8);
         float blue = colorChannel(color, 0);
-        float halfSize = (0.255f + 0.010f * Mth.sin(time * 0.08f)) * (0.90f + 0.10f * charge);
-        float alpha = 0.36f + 0.36f * charge + 0.020f * charge * Mth.sin(time * 0.10f);
-        float rotation = time * 0.015f;
+        float halfSize = (0.255f + 0.010f * Mth.sin(phase(time, 0.08))) * (0.90f + 0.10f * charge);
+        float alpha = 0.36f + 0.36f * charge + 0.020f * charge * Mth.sin(phase(time, 0.10));
+        float rotation = phase(time, 0.015);
 
         Quaternionf cameraRotation = Minecraft.getInstance().gameRenderer.getMainCamera().rotation();
         Vector3f right = cameraRotation.transform(new Vector3f(1.0f, 0.0f, 0.0f));
@@ -290,6 +298,9 @@ public final class PylonBlockEntityRenderer implements BlockEntityRenderer<Quant
         rotatedRight.mul(halfSize);
         rotatedUp.mul(halfSize);
 
+        // Seat the glow just in front of the physical crystal so it remains visible from any angle.
+        poseStack.pushPose();
+        poseStack.translate(normal.x() * 0.114f, normal.y() * 0.114f, normal.z() * 0.114f);
         Matrix4f matrix = poseStack.last().pose();
         emitBillboardQuad(matrix, consumer, rotatedRight, rotatedUp, normal,
                 red, green, blue, alpha);
@@ -300,6 +311,7 @@ public final class PylonBlockEntityRenderer implements BlockEntityRenderer<Quant
         emitBillboardQuad(matrix, consumer, rotatedRight, rotatedUp, normal,
                 0.75f + 0.25f * red, 0.75f + 0.25f * green, 0.75f + 0.25f * blue,
                 0.50f + 0.40f * charge);
+        poseStack.popPose();
     }
 
     private void emitBillboardQuad(Matrix4f matrix, VertexConsumer consumer,
@@ -320,28 +332,26 @@ public final class PylonBlockEntityRenderer implements BlockEntityRenderer<Quant
     }
 
     private void renderEnergyRings(PoseStack poseStack, MultiBufferSource bufferSource,
-                                   int color, float charge, float time) {
+                                   int color, float charge, double time) {
         VertexConsumer consumer = bufferSource.getBuffer(
                 QFRenderTypes.softEmissive(ENERGY_RING_TEXTURE, false));
         float red = colorChannel(color, 16);
         float green = colorChannel(color, 8);
         float blue = colorChannel(color, 0);
-        // The ring mask occupies about two thirds of its quad. Account for that
-        // inset so the visible rings surround the copper containment coils.
-        float radius = 0.52f + 0.05f * charge;
+        float radius = 0.46f + 0.05f * charge;
         Matrix4f matrix = poseStack.last().pose();
 
         for (int index = 0; index < RING_INCLINATIONS.length; index++) {
             Quaternionf rotation = new Quaternionf()
                     .rotateX(RING_INCLINATIONS[index] * Mth.DEG_TO_RAD)
-                    .rotateY(RING_SPEEDS[index] * time);
+                    .rotateY(phase(time, RING_SPEEDS[index]));
             Vector3f normal = rotation.transform(new Vector3f(0.0f, 1.0f, 0.0f));
             Vector3f cornerA = rotation.transform(new Vector3f(-radius, 0.0f, -radius));
             Vector3f cornerB = rotation.transform(new Vector3f(radius, 0.0f, -radius));
             Vector3f cornerC = rotation.transform(new Vector3f(radius, 0.0f, radius));
             Vector3f cornerD = rotation.transform(new Vector3f(-radius, 0.0f, radius));
             float alpha = 0.18f + 0.40f * charge
-                    + 0.015f * charge * Mth.sin(time * 0.05f + index * 1.7f);
+                    + 0.015f * charge * Mth.sin(phase(time, 0.05) + index * 1.7f);
 
             emitRingVertex(matrix, consumer, cornerA, red, green, blue, alpha, 0.0f, 0.0f, normal);
             emitRingVertex(matrix, consumer, cornerB, red, green, blue, alpha, 1.0f, 0.0f, normal);
@@ -356,18 +366,6 @@ public final class PylonBlockEntityRenderer implements BlockEntityRenderer<Quant
         consumer.vertex(matrix, CORE_X + corner.x(), CORE_Y + corner.y(), CORE_Z + corner.z())
                 .color(red, green, blue, alpha).uv(u, v).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(FULLBRIGHT)
                 .normal(normal.x(), normal.y(), normal.z()).endVertex();
-    }
-
-    private static Vector3f targetFaceEndpoint(BlockPos source, BlockPos target, Vector3f start) {
-        Vector3f targetCenter = new Vector3f(
-                target.getX() - source.getX() + 0.5f,
-                target.getY() - source.getY() + 0.5f,
-                target.getZ() - source.getZ() + 0.5f);
-        Vector3f towardSource = new Vector3f(start).sub(targetCenter);
-        float dominantAxis = Math.max(Math.abs(towardSource.x()),
-                Math.max(Math.abs(towardSource.y()), Math.abs(towardSource.z())));
-        if (dominantAxis < 0.001f) return targetCenter;
-        return targetCenter.add(towardSource.mul(0.515f / dominantAxis));
     }
 
     private static float colorChannel(int color, int shift) {
@@ -408,7 +406,8 @@ public final class PylonBlockEntityRenderer implements BlockEntityRenderer<Quant
                 Minecraft.getInstance().gameRenderer.getMainCamera().getPosition(), quality);
 
         for (PylonSyncPayload.ConnectionEntry connection : data.connections) {
-            if (!BeamRenderFrameBudget.isConnectionInRange(
+            if (connection.pos() == null || !connection.status().showsBeam()
+                    || !BeamRenderFrameBudget.isConnectionInRange(
                     source, connection.pos(), data.effectiveRange)
                     || !BeamRenderFrameBudget.isSelected(source, connection.pos())) continue;
             BlockPos target = connection.pos();
