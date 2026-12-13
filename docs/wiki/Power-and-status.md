@@ -1,6 +1,6 @@
 # Power and status readings
 
-Hold an active gadget and look at either half of a pylon to see its current state. Stored energy and delivered energy are separate readings: an empty buffer can mean the machines are using everything that arrives.
+Hold an active gadget and look at either half of a pylon to see its current state. An empty pylon can still be supplying machines if they use everything that arrives.
 
 | Pylon status | Meaning |
 | --- | --- |
@@ -10,6 +10,23 @@ Hold an active gadget and look at either half of a pylon to see its current stat
 | Standby | Power is available, but no recent delivery was observed. Inspect the machine rows. |
 | Network buffer | The pylon shares stored energy with the network and has no local machine links. |
 | Paused by redstone | The pylon's current redstone rule disables its machine outputs. |
+
+## Inspect a machine
+
+Hold the active Flux Gadget and aim at a linked machine. You can check it without clicking or interrupting its work. The readout lists up to three nearby pylon connections in coordinate order. The total includes all inputs the gadget can see, even when more than three are linked.
+
+| Gadget screen | What it tells you |
+| --- | --- |
+| Battery bars while aiming at a pylon | How full that pylon’s own buffer is. Read the exact amount beside the meter. |
+| Lightning bolt | At least one pylon is delivering energy. Check each row to see which ones are supplying it. |
+| Pause bars | Redstone has paused all visible inputs. |
+| Full battery while aiming at a machine | The machine reports full storage. Leave it linked and delivery will resume when space opens. |
+| Three dots | The connection is waiting for a transfer. |
+| Exclamation point | Check the individual rows for a connection problem or different input states. |
+
+For example, two pylons delivering 125 E/t each supply 250 E/t together. Pause one and the other can keep running. The pause indicator follows the redstone state immediately. The input reading covers the last 20 game ticks, so it can briefly include energy delivered before the pause.
+
+With the gadget overlay enabled, aiming at a machine or pylon dims unrelated beams. Look away to return them to normal brightness. Pulse and particle effects travel toward the receiving machine during delivery.
 
 ## Machine rows
 
@@ -27,9 +44,9 @@ Links to unloaded or out-of-range machines remain configured. They resume when t
 
 ## Output and history
 
-FE/t readings average the last 20 ticks. A delivery of one FE during that second appears as **0.05 FE/t**. After pausing output, the reading can briefly include earlier delivery.
+E/t readings average the last 20 ticks. A delivery of one unit during that second appears as **0.05 E/t**. After pausing output, the reading can briefly include earlier delivery.
 
-The Overview graph retains up to one minute of observed output while a network is selected with an active gadget. Its peak is the highest reading in that minute. Missing readings leave gaps. Hover over the graph, or focus it with Tab and use Left and Right, to inspect samples.
+The Overview graph retains up to one minute of observed output while a network is selected with an active gadget. The time scale expands as readings arrive. Before the first transfer, the panel explains what to check. Its peak is the highest reading in the past minute. Missing readings leave gaps. Hover over the graph, or focus it with Tab and use Left and Right, to inspect samples.
 
 Network totals include loaded pylons. The loaded/total count also tells you how many registered pylons are currently unavailable.
 

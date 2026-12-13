@@ -23,7 +23,37 @@ public final class ClientNetworkCache {
 
     public record HistoryPoint(long sampleTick, double throughput) {}
 
+    /** One immutable summary per server update, shared by the overview and pylon rows. */
+    public record Totals(long energy, long capacity, double throughput, int connections,
+                         int loadedPylons, int enabledLinks, int totalPylons) {
+        static Totals from(NetworkTelemetryPayload payload) {
+            long stored = 0, capacity = 0, sent = 0;
+            int loaded = 0, links = 0, enabled = 0;
+            for (var pylon : payload.pylons()) {
+                if (!pylon.loaded()) continue;
+                loaded++;
+                stored += pylon.energy();
+                capacity += pylon.capacity();
+                sent += Math.round(pylon.throughput() * 20);
+                links += pylon.connections();
+                if (pylon.outputEnabled()) enabled += pylon.connections();
+            }
+            return new Totals(stored, capacity, sent / 20.0, links, loaded, enabled, payload.pylons().size());
+        }
+
+        public PylonStatus status() {
+            if (connections > 0 && enabledLinks == 0) return PylonStatus.PAUSED;
+            return PylonStatus.of(energy, throughput, connections);
+        }
+    }
+
+    public static Totals totals(UUID networkId) {
+        LiveNetwork data = LIVE.get(networkId);
+        return data == null || data.snapshot == null ? null : data.totals;
+    }
+
     private static final class LiveNetwork {
+        Totals totals;
         NetworkTelemetryPayload snapshot;
         List<HistoryPoint> samples = List.of();
         double peak;
@@ -49,12 +79,13 @@ public final class ClientNetworkCache {
         LiveNetwork data = LIVE.computeIfAbsent(payload.networkId(), ignored -> new LiveNetwork());
         if (payload.sampleTick() < data.latestSample) return;
         data.snapshot = payload;
+        data.totals = Totals.from(payload);
         data.lastClientTick = clientTick;
         if (payload.sampleTick() > data.latestSample) {
             if (!data.history.isEmpty() && payload.sampleTick() / 20 == data.history.getLast().sampleTick() / 20) {
                 data.history.removeLast();
             }
-            data.history.addLast(new HistoryPoint(payload.sampleTick(), payload.throughput()));
+            data.history.addLast(new HistoryPoint(payload.sampleTick(), data.totals.throughput()));
             data.latestSample = payload.sampleTick();
         }
         while (!data.history.isEmpty() && (data.history.size() > HISTORY_SAMPLES

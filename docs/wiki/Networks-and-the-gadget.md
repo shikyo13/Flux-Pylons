@@ -18,6 +18,8 @@ Each pylon keeps its own output limit and delivery priority. Pylons do not gener
 
 ## Reading the beams
 
+Open **Settings → Beams** to compare the three styles in the network color. The examples show an active transfer. Choose a style to apply it to the network, or hide the beams while keeping delivery active.
+
 In Pulse mode, highlights travel from the pylon toward a machine receiving energy. A faint line means the pylon has power and the link is idle. Check output in Overview to see the actual delivery rate. The network can still supply machines when beam rendering is disabled.
 
 ## Playing with friends
@@ -25,6 +27,10 @@ In Pulse mode, highlights travel from the pylon toward a machine receiving energ
 Networks have an owner and a member list. Add a player as a member to let them configure your pylons. Making a network publicly visible does not by itself give everyone permission to change it. Password and visibility settings control how players find and join the network.
 
 The gadget can show remote pylon information, but changing a pylon or its links still requires you to be nearby and have permission. Spawn protection and claim rules can prevent an action.
+
+## Removing a link
+
+In **Pylons**, select the pylon and then the machine. Check the coordinates on the **Unlink** button before confirming. Choose **Cancel** or press Escape to keep the link. The prompt also closes on its own after eight seconds.
 
 ## Delivery priority
 
