@@ -67,6 +67,10 @@ public final class ClientEventHandler implements net.fabricmc.api.ClientModIniti
 
                 net.minecraft.client.renderer.item.ItemProperties.register(
                         QFItems.QUANTUM_GADGET.get(),
+                        new net.minecraft.resources.ResourceLocation(QuantumFlux.MODID, "reading"),
+                        (stack, level, entity, seed) -> GameBusEvents.reading(stack, entity));
+                net.minecraft.client.renderer.item.ItemProperties.register(
+                        QFItems.QUANTUM_GADGET.get(),
                         new net.minecraft.resources.ResourceLocation(QuantumFlux.MODID, "active"),
                         (stack, level, entity, seed) ->
                                 Boolean.TRUE.equals(com.zerotheabsolute.quantumflux.init.QFDataComponents.GADGET_ACTIVE.get(stack))
@@ -124,6 +128,7 @@ public final class ClientEventHandler implements net.fabricmc.api.ClientModIniti
 
         public static void onRenderFrame() {
             BeamRenderFrameBudget.beginFrame();
+            updateInspection();
         }
 
         public static void onClientLevelTick(net.minecraft.client.multiplayer.ClientLevel clientLevel) {
@@ -188,16 +193,14 @@ public final class ClientEventHandler implements net.fabricmc.api.ClientModIniti
                     for (int index = 0; index < data.connections.size() && particleCount > 0; index++) {
                         PylonSyncPayload.ConnectionEntry connection = data.connections.get(
                                 (firstConnection + index) % data.connections.size());
-                        if (!connection.status().showsBeam() || connection.lastTransferred() <= 0 || !clientLevel.hasChunkAt(connection.pos())
+                        if (connection.status() != com.zerotheabsolute.quantumflux.util.ConnectionStatus.TRANSFERRING
+                                || connection.lastTransferred() <= 0 || !clientLevel.hasChunkAt(connection.pos())
                                 || !isConnectionInRange(pylonPos, connection.pos(), data.effectiveRange)) continue;
 
-                        Vec3 start = new Vec3(
-                                pylonPos.getX() + 0.5,
-                                pylonPos.getY() + 1.62,
-                                pylonPos.getZ() + 0.5);
-                        Vec3 end = targetFaceEndpoint(connection.pos(), start);
-                        double progress = 0.06 + clientLevel.random.nextDouble() * 0.88;
-                        Vec3 position = start.lerp(end, progress);
+                        int slot = (firstConnection + index) % data.connections.size();
+                        double speed = Math.max(0.1, Math.min(5.0, data.pulseSpeed)) * 0.20;
+                        Vec3 position = data.beamEndpoints.particlePoint(clientLevel, pylonPos, connection.pos(),
+                                slot, data.connections.size(), gameTime, speed);
                         clientLevel.addParticle(particle, position.x, position.y, position.z,
                                 0.0, 0.0, 0.0);
                         particleCount--;
@@ -224,15 +227,6 @@ public final class ClientEventHandler implements net.fabricmc.api.ClientModIniti
                     ((color >> 16) & 0xFF) / 255.0f,
                     ((color >> 8) & 0xFF) / 255.0f,
                     (color & 0xFF) / 255.0f), scale);
-        }
-
-        private static Vec3 targetFaceEndpoint(BlockPos target, Vec3 start) {
-            Vec3 targetCenter = Vec3.atCenterOf(target);
-            Vec3 towardSource = start.subtract(targetCenter);
-            double dominantAxis = Math.max(Math.abs(towardSource.x),
-                    Math.max(Math.abs(towardSource.y), Math.abs(towardSource.z)));
-            if (dominantAxis < 0.001) return targetCenter;
-            return targetCenter.add(towardSource.scale(0.515 / dominantAxis));
         }
 
         private static boolean isConnectionInRange(BlockPos source, BlockPos target, int effectiveRange) {
@@ -327,19 +321,9 @@ public final class ClientEventHandler implements net.fabricmc.api.ClientModIniti
 
         public static void onRenderOverlay(GuiGraphics gfx) {
             Minecraft mc = Minecraft.getInstance();
+            ItemStack held = activeGadget(mc);
+            if (held.isEmpty()) return;
             Player player = mc.player;
-            if (player == null || mc.screen != null || mc.options.hideGui) return;
-
-            ItemStack held = player.getMainHandItem();
-            if (!held.is(QFItems.QUANTUM_GADGET.get())) {
-                held = player.getOffhandItem();
-                if (!held.is(QFItems.QUANTUM_GADGET.get())) return;
-            }
-
-            // Skip overlay when gadget is off
-            if (!Boolean.TRUE.equals(com.zerotheabsolute.quantumflux.init.QFDataComponents.GADGET_ACTIVE.get(held))) return;
-
-            if (!QFConfig.SHOW_GADGET_OVERLAY.get()) return;
 
             int messageY = PylonReadout.HUD_TOP;
 
@@ -360,14 +344,8 @@ public final class ClientEventHandler implements net.fabricmc.api.ClientModIniti
                         overlayText = Component.translatable("overlay.quantumflux.pylon.no_data");
                     }
                 } else {
-                    ClientDataCache.LinkedTargetData linked = ClientDataCache.getLinkedTarget(target);
-                    if (linked != null) {
-                        BlockPos source = linked.pylonPos();
-                        overlayText = Component.translatable("overlay.quantumflux.linked",
-                                source.getX(), source.getY(), source.getZ(),
-                                PylonReadout.formatRate(linked.connection().lastTransferred()),
-                                linked.connection().status().label());
-                    }
+                    var receiver = ClientDataCache.inspect(target);
+                    if (receiver != null) messageY = PylonReadout.renderReceiver(gfx, mc, receiver);
                 }
             }
 
@@ -381,6 +359,72 @@ public final class ClientEventHandler implements net.fabricmc.api.ClientModIniti
             if (overlayText != null) {
                 PylonReadout.renderHudMessage(gfx, mc, overlayText, messageY, 0xFF7FEFFF);
             }
+        }
+
+        private static ItemStack activeGadget(Minecraft mc) {
+            if (mc.player == null || mc.screen != null || mc.options.hideGui
+                    || !QFConfig.SHOW_GADGET_OVERLAY.get()) return ItemStack.EMPTY;
+            ItemStack held = mc.player.getMainHandItem();
+            if (!held.is(QFItems.QUANTUM_GADGET.get())) held = mc.player.getOffhandItem();
+            return held.is(QFItems.QUANTUM_GADGET.get()) && Boolean.TRUE.equals(com.zerotheabsolute.quantumflux.init.QFDataComponents.GADGET_ACTIVE.get(held))
+                    ? held : ItemStack.EMPTY;
+        }
+
+        // Values are the reading thresholds used by the Gadget's item model.
+        private enum Display {
+            NETWORK, EMPTY, LOW, HALF, HIGH, FULL, FLOW, IDLE, PAUSED, CHECK;
+
+            static Display charge(ClientDataCache.PylonClientData pylon) {
+                if (pylon == null || pylon.maxEnergy <= 0) return NETWORK;
+                if (pylon.energy <= 0) return EMPTY;
+                if (pylon.energy >= pylon.maxEnergy) return FULL;
+                long percent = 100L * pylon.energy / pylon.maxEnergy;
+                return percent < 34 ? LOW : percent < 67 ? HALF : HIGH;
+            }
+
+            static Display input(ClientDataCache.Receiver receiver) {
+                if (receiver.primary().delivering()) return FLOW;
+                var status = receiver.primary().link().status();
+                for (var input : receiver.inputs()) {
+                    if (input.link().status() != status) return CHECK;
+                }
+                return switch (status) {
+                    case FULL -> FULL;
+                    case PAUSED -> PAUSED;
+                    case WAITING -> IDLE;
+                    default -> CHECK;
+                };
+            }
+        }
+
+        private static Display reading = Display.NETWORK;
+
+        private static float reading(ItemStack stack, net.minecraft.world.entity.LivingEntity entity) {
+            if (reading == Display.NETWORK) return 0;
+            Minecraft mc = Minecraft.getInstance();
+            if (entity == null || entity != mc.player || stack != activeGadget(mc)) return 0;
+            return reading.ordinal() / 16.0f;
+        }
+
+        private static void updateInspection() {
+            Minecraft mc = Minecraft.getInstance();
+            BlockPos source = null, receiver = null;
+            reading = Display.NETWORK;
+            if (mc.level != null && mc.hitResult instanceof BlockHitResult hit
+                    && hit.getType() == HitResult.Type.BLOCK && !activeGadget(mc).isEmpty()) {
+                BlockPos target = hit.getBlockPos();
+                source = resolvePylonBottom(mc.level, target);
+                if (source != null) {
+                    reading = Display.charge(ClientDataCache.get(source));
+                } else {
+                    var inputs = ClientDataCache.inspect(target);
+                    if (inputs != null) {
+                        receiver = target;
+                        reading = Display.input(inputs);
+                    }
+                }
+            }
+            BeamRenderFrameBudget.inspect(source, receiver);
         }
 
         private static BlockPos resolvePylonBottom(Level level, BlockPos target) {

@@ -15,6 +15,20 @@ public final class BeamEndpoints {
 
     private Entry[] entries = new Entry[0];
 
+    private static final Vector3f CORE = new Vector3f(0.5f, 1.62f, 0.5f);
+
+    public Vec3 particlePoint(Level level, BlockPos source, BlockPos target, int slot, int count, long tick, double speed) {
+        Vector3f end = resolve(level, source, target, CORE, slot, count);
+        double x = end.x - CORE.x, y = end.y - CORE.y, z = end.z - CORE.z;
+        double length = Math.sqrt(x * x + y * y + z * z);
+        // Allow at least six samples even on a short, fast link. Otherwise a
+        // repeating tick interval can put every particle at the same point.
+        double duration = Math.max(12.0, length / speed);
+        double f = (tick % duration) / duration;
+        return new Vec3(source.getX() + (double) CORE.x + f * x, source.getY() + (double) CORE.y + f * y,
+                source.getZ() + (double) CORE.z + f * z);
+    }
+
     Vector3f resolve(Level level, BlockPos source, BlockPos target, Vector3f start, int slot, int count) {
         if (entries.length != count) entries = new Entry[count];
         Entry old = entries[slot];
