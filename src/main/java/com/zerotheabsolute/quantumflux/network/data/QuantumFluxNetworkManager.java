@@ -276,8 +276,10 @@ public class QuantumFluxNetworkManager extends SavedData {
     public boolean claimNetworkWork(UUID networkId, BlockPos pylonPos, long gameTick) {
         QFNetwork network = networks.get(networkId);
         if (network == null || !network.hasPylon(pylonPos)) return false;
-        Long previous = lastNetworkWorkTick.put(networkId, gameTick);
-        return previous == null || previous.longValue() != gameTick;
+        Long previous = lastNetworkWorkTick.get(networkId);
+        if (previous != null && previous.longValue() == gameTick) return false;
+        lastNetworkWorkTick.put(networkId, gameTick);
+        return true;
     }
 
     public int getDistributionCursor(UUID networkId) {

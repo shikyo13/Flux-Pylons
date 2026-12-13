@@ -24,6 +24,7 @@ public final class BeamRenderFrameBudget {
 
     private static final double RETAINED_SCORE_MULTIPLIER = 0.96;
 
+    private static boolean allFit;
     private static long frameSequence;
     private static long preparedFrame = Long.MIN_VALUE;
     private static Set<BeamBudgetAllocator.BeamKey> selected = Set.of();
@@ -38,10 +39,25 @@ public final class BeamRenderFrameBudget {
     static void prepare(Vec3 cameraPosition, BeamRenderQuality quality) {
         if (preparedFrame == frameSequence) return;
 
+        allFit = false;
         Minecraft minecraft = Minecraft.getInstance();
         ClientLevel level = minecraft.level;
         if (level == null || cameraPosition == null) {
             selected = Set.of();
+            preparedFrame = frameSequence;
+            return;
+        }
+
+        // If even the unfiltered link count fits, there is no need to rank any segments.
+        var pylons = ClientDataCache.getAll();
+        int remaining = QFConfig.MAX_BEAM_VERTICES_PER_FRAME.get() / quality.verticesPerBeam();
+        for (var data : pylons.values()) {
+            if (data.connections != null) remaining -= data.connections.size();
+            if (remaining < 0) break;
+        }
+        if (remaining >= 0) {
+            selected = Set.of();
+            allFit = true;
             preparedFrame = frameSequence;
             return;
         }
@@ -52,7 +68,7 @@ public final class BeamRenderFrameBudget {
         Set<BeamBudgetAllocator.BeamKey> lastSelection = selected;
 
         for (Map.Entry<BlockPos, ClientDataCache.PylonClientData> entry
-                : ClientDataCache.getAll().entrySet()) {
+                : pylons.entrySet()) {
             BlockPos source = entry.getKey();
             ClientDataCache.PylonClientData data = entry.getValue();
             if (data == null || !data.isPowered() || !data.outputEnabled || !data.beamsVisible
@@ -97,6 +113,10 @@ public final class BeamRenderFrameBudget {
     }
 
     static boolean isSelected(BlockPos source, BlockPos target) {
+        if (allFit) {
+            ClientLevel level = Minecraft.getInstance().level;
+            return level != null && level.hasChunkAt(target);
+        }
         return selected.contains(new BeamBudgetAllocator.BeamKey(source.asLong(), target.asLong()));
     }
 

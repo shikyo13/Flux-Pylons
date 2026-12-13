@@ -12,7 +12,6 @@ import com.zerotheabsolute.quantumflux.util.PriorityMode;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -27,10 +26,7 @@ final class GadgetScreenModel {
     private GadgetScreenModel() {}
 
     static List<NetworkListSyncS2CPayload.NetworkSummary> sortedNetworks() {
-        List<NetworkListSyncS2CPayload.NetworkSummary> result = new ArrayList<>(ClientNetworkCache.getNetworks());
-        result.sort(Comparator.comparing(NetworkListSyncS2CPayload.NetworkSummary::isOwner).reversed()
-                .thenComparingInt(NetworkListSyncS2CPayload.NetworkSummary::numericId));
-        return result;
+        return ClientNetworkCache.getNetworks();
     }
 
     static List<NetworkTelemetryPayload.PylonSummary> sortedPylons(UUID networkId) {
@@ -57,23 +53,16 @@ final class GadgetScreenModel {
     static Telemetry telemetry(UUID networkId) {
         NetworkTelemetryPayload snapshot = ClientNetworkCache.snapshot(networkId);
         if (snapshot == null) return new Telemetry(0, 0, 0, 0, 0, 0);
-        double peak = ClientNetworkCache.history(networkId).stream()
-                .mapToDouble(ClientNetworkCache.HistoryPoint::throughput).max().orElse(0);
+        double peak = ClientNetworkCache.peak(networkId);
         return new Telemetry(snapshot.energy(), snapshot.capacity(), snapshot.throughput(), peak,
                 snapshot.connections(), snapshot.loadedPylons());
     }
 
-    static int liveEnergyPercent(UUID networkId, int fallback) {
-        Telemetry telemetry = telemetry(networkId);
-        if (telemetry.capacity() <= 0) return com.zerotheabsolute.quantumflux.util.Numbers.clamp(fallback, 0, 100);
-        return (int) com.zerotheabsolute.quantumflux.util.Numbers.clamp(telemetry.energy() * 100L / telemetry.capacity(), 0L, 100L);
-    }
-
     static Component networkRowLabel(NetworkListSyncS2CPayload.NetworkSummary network) {
-        MutableComponent prefix = Component.literal("■ ").withStyle(style -> style.withColor(network.color()));
-        return prefix.append(Component.translatable("screen.quantumflux.networks.entry",
-                network.name(), network.numericId(), network.pylonCount(),
-                liveEnergyPercent(network.uuid(), network.energyPercent())));
+        Component swatch = Component.literal("■ ").withStyle(style -> style.withColor(network.color()));
+        String key = network.pylonCount() == 1 ? "networks.single" : "networks.entry";
+        return Component.empty().append(swatch).append(Component.translatable("screen.quantumflux." + key,
+                network.name(), network.numericId(), network.pylonCount(), roleLabel(network)));
     }
 
     static Component networkTooltip(NetworkListSyncS2CPayload.NetworkSummary network) {
