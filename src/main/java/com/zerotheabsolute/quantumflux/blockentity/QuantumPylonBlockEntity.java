@@ -48,6 +48,11 @@ public class QuantumPylonBlockEntity extends BlockEntity {
 
 
     // ── Energy ──
+    private static final Direction[] FACES = Direction.values();
+    private static final Comparator<QuantumPylonBlockEntity> POSITION_ORDER = Comparator.comparing(
+            QuantumPylonBlockEntity::getBlockPos, Comparator.<BlockPos>comparingInt(BlockPos::getX)
+                    .thenComparingInt(BlockPos::getY).thenComparingInt(BlockPos::getZ));
+
     private PylonEnergyStorage energyStorage;
     private final PylonUpgradeInventory upgrades = new PylonUpgradeInventory(this);
 
@@ -155,7 +160,7 @@ public class QuantumPylonBlockEntity extends BlockEntity {
                 connection.rollTelemetryWindow(20);
             }
         }
-        if (telemetryTick) self.syncTelemetryToTrackingClients();
+        if (telemetryTick && !self.syncQueued) self.syncTelemetryToTrackingClients();
         if (self.syncQueued) {
             self.syncQueued = false;
             self.syncToTrackingClients();
@@ -199,46 +204,67 @@ public class QuantumPylonBlockEntity extends BlockEntity {
     //  Energy Distribution (spec 4.5)
     // ══════════════════════════════════════════
 
+    private QuantumPylonBlockEntity loadedMember(BlockPos pos) {
+        if (level == null || !level.isLoaded(pos)) return null;
+        if (level.getBlockEntity(pos) instanceof QuantumPylonBlockEntity member
+                && !member.isRemoved() && Objects.equals(networkId, member.networkId)) return member;
+        return null;
+    }
+
     private List<QuantumPylonBlockEntity> loadedNetworkPylons(QFNetwork network) {
         List<QuantumPylonBlockEntity> siblings = new ArrayList<>();
-        for (BlockPos pylonPos : network.getPylonPositions()) {
-            if (level.isLoaded(pylonPos)
-                    && level.getBlockEntity(pylonPos) instanceof QuantumPylonBlockEntity pylon
-                    && !pylon.isRemoved() && Objects.equals(networkId, pylon.networkId)) {
-                siblings.add(pylon);
-            }
+        for (BlockPos pos : network.getPylonPositions()) {
+            var member = loadedMember(pos);
+            if (member != null) siblings.add(member);
         }
-        siblings.sort(Comparator.comparing(QuantumPylonBlockEntity::getBlockPos,
-                Comparator.<BlockPos>comparingInt(BlockPos::getX)
-                        .thenComparingInt(BlockPos::getY)
-                        .thenComparingInt(BlockPos::getZ)));
+        siblings.sort(POSITION_ORDER);
         return siblings;
     }
 
     private void distributeNetworkEnergy(QuantumFluxNetworkManager manager,
                                          List<QuantumPylonBlockEntity> siblings) {
-        long available = siblings.stream().mapToLong(pylon -> pylon.energyStorage.getEnergyStored()).sum();
-        int[] limits = siblings.stream().mapToInt(pylon -> pylon.connections.isEmpty() || !pylon.isOutputEnabled()
-                ? 0 : pylon.getCycleTransferLimit()).toArray();
-        FairEnergyDistributor.Result result = FairEnergyDistributor.distribute(available, limits,
-                manager.getDistributionCursor(networkId), (index, offer) -> {
-                    int sent = siblings.get(index).distributeEnergy(offer);
-                    int remaining = sent;
-                    for (QuantumPylonBlockEntity donor : siblings) {
-                        remaining -= donor.energyStorage.consumeEnergy(remaining);
-                        if (remaining == 0) break;
-                    }
-                    return sent;
-                });
+        long available = 0;
+        int[] limits = null;
+        for (int i = 0; i < siblings.size(); i++) {
+            var pylon = siblings.get(i);
+            available += pylon.energyStorage.getEnergyStored();
+            if (!pylon.connections.isEmpty() && pylon.isOutputEnabled()) {
+                if (limits == null) limits = new int[siblings.size()];
+                limits[i] = pylon.getCycleTransferLimit();
+            }
+        }
+        if (available == 0 || limits == null) return;
+
+        // Debits keep the same position order for this cycle. Skip depleted donors
+        // instead of rescanning the start of the network for every recipient.
+        class Pool {
+            int donor;
+
+            int deliver(int index, int offer) {
+                int sent = siblings.get(index).distributeEnergy(offer);
+                int remaining = sent;
+                while (remaining > 0 && donor < siblings.size()) {
+                    remaining -= siblings.get(donor).energyStorage.consumeEnergy(remaining);
+                    if (remaining > 0) donor++;
+                }
+                return sent;
+            }
+        }
+        var result = FairEnergyDistributor.distribute(available, limits,
+                manager.getDistributionCursor(networkId), new Pool()::deliver);
         if (result.transferred() > 0) manager.setDistributionCursor(networkId, result.nextIndex());
     }
 
     private static void balanceNetworkEnergy(List<QuantumPylonBlockEntity> siblings) {
         if (siblings.size() <= 1) return;
-        long totalEnergy = siblings.stream().mapToLong(pylon -> pylon.energyStorage.getEnergyStored()).sum();
-        int[] capacities = siblings.stream()
-                .mapToInt(pylon -> pylon.energyStorage.getMaxEnergyStored())
-                .toArray();
+        long totalEnergy = 0;
+        int[] capacities = new int[siblings.size()];
+        for (int i = 0; i < siblings.size(); i++) {
+            var storage = siblings.get(i).energyStorage;
+            totalEnergy += storage.getEnergyStored();
+            capacities[i] = storage.getMaxEnergyStored();
+        }
+        if (totalEnergy == 0) return;
         int[] allocation = ProportionalEnergyAllocator.allocate(totalEnergy, capacities);
         for (int i = 0; i < siblings.size(); i++) {
             siblings.get(i).energyStorage.setEnergy(allocation[i]);
@@ -275,64 +301,15 @@ public class QuantumPylonBlockEntity extends BlockEntity {
 
     private int distributeEqual(int availableEnergy) {
         int count = Math.min(connections.size(), getEffectiveMaxConnections());
-        int start = Math.floorMod(rotatingIndex, count);
-        List<ConnectionData> accepting = new ArrayList<>(count);
-        for (int i = 0; i < count; i++) {
-            accepting.add(connections.get((start + i) % count));
-        }
-        int remaining = availableEnergy;
-        int total = 0;
-        int nextStart = (start + 1) % count;
-
-        // Water-fill in bounded passes. Targets that cannot accept their fair
-        // share drop out, and their unused allocation is offered to the rest.
-        while (remaining > 0 && !accepting.isEmpty()) {
-            int share = remaining / accepting.size();
-            int remainder = remaining % accepting.size();
-            int transferredThisPass = 0;
-            List<ConnectionData> stillAccepting = new ArrayList<>(accepting.size());
-
-            for (int i = 0; i < accepting.size(); i++) {
-                ConnectionData connection = accepting.get(i);
-                int offered = share + (i < remainder ? 1 : 0);
-                int sent = pushEnergyToBlock(connection.getPos(), offered);
-                connection.recordTransfer(sent);
-                remaining -= sent;
-                total += sent;
-                transferredThisPass += sent;
-                if (sent > 0 && i < remainder) {
-                    nextStart = (connections.indexOf(connection) + 1) % count;
-                }
-                if (sent == offered) stillAccepting.add(connection);
-            }
-
-            // With a one-FE budget, a full first target can reject the only
-            // nonzero offer. Continue after dropping it so later targets get
-            // a chance, even though this pass delivered nothing.
-            if (transferredThisPass == 0 && stillAccepting.size() == accepting.size()) break;
-            accepting = stillAccepting;
-        }
-
-        // Some FE adapters accept only whole native-energy increments. A fair
-        // share can be too small even when the pooled remainder is usable.
-        // Offer that remainder once per target; keep anything still rejected
-        // in the source buffer until more energy arrives.
-        for (int i = 0; remaining > 0 && i < count; i++) {
-            int index = (start + i) % count;
-            ConnectionData connection = connections.get(index);
-            int sent = pushEnergyToBlock(connection.getPos(), remaining);
-            connection.recordTransfer(sent);
-            remaining -= sent;
-            total += sent;
-            if (sent > 0) nextStart = (index + 1) % count;
-        }
-
-        if (total > 0) {
-            // Rotate indivisible remainders, including trickles smaller than
-            // the number of consumers, instead of starving the last links.
-            rotatingIndex = nextStart;
-        }
-        return total;
+        var result = FairEnergyDistributor.distributeEqually(availableEnergy, count, rotatingIndex,
+                (index, offer) -> {
+                    ConnectionData connection = connections.get(index);
+                    int sent = pushEnergyToBlock(connection.getPos(), offer);
+                    connection.recordTransfer(sent);
+                    return sent;
+                });
+        rotatingIndex = result.nextIndex();
+        return (int) result.transferred();
     }
 
     private int distributeRoundRobin(int availableEnergy) {
@@ -378,11 +355,11 @@ public class QuantumPylonBlockEntity extends BlockEntity {
     }
 
     private int pushEnergyToBlock(BlockPos target, int maxAmount) {
-        if (level == null || maxAmount <= 0 || distanceTo(target) > getEffectiveRange()
+        if (level == null || maxAmount <= 0 || outOfRange(target)
                 || !EnergyHelper.isWirelessReceiver(level, target)) return 0;
 
         // Internal (null-side) access may bypass a machine's input settings.
-        for (Direction dir : Direction.values()) {
+        for (Direction dir : FACES) {
             IEnergyStorage storage = EnergyHelper.getEnergyCapability(level, target, dir);
             if (storage != null && storage.canReceive()) {
                 int accepted = Math.max(0, Math.min(maxAmount, storage.receiveEnergy(maxAmount, false)));
@@ -400,7 +377,7 @@ public class QuantumPylonBlockEntity extends BlockEntity {
         if (level == null) return false;
         if (target.equals(getBlockPos()) || target.equals(getBlockPos().above())) return false;
         if (connections.size() >= getEffectiveMaxConnections()) return false;
-        if (distanceTo(target) > getEffectiveRange()) return false;
+        if (outOfRange(target)) return false;
         if (!EnergyHelper.isWirelessReceiver(level, target)
                 || !EnergyHelper.blockAcceptsEnergy(level, target)) return false;
 
@@ -450,11 +427,13 @@ public class QuantumPylonBlockEntity extends BlockEntity {
 
     private PylonSyncPayload buildSyncPayload() {
         long availableEnergy = getAvailableEnergy();
-        List<PylonSyncPayload.ConnectionEntry> connEntries = new ArrayList<>();
-        for (ConnectionData conn : connections) {
+        int count = Math.min(connections.size(), PylonSyncPayload.MAX_SYNCED_CONNECTIONS);
+        List<PylonSyncPayload.ConnectionEntry> connEntries = new ArrayList<>(count);
+        for (int i = 0; i < count; i++) {
+            ConnectionData conn = connections.get(i);
             connEntries.add(new PylonSyncPayload.ConnectionEntry(
                     conn.getPos(), conn.getDisplayName(), conn.getLastTransferred(),
-                    describeConnection(conn, availableEnergy)));
+                    describeConnection(conn, i, availableEnergy)));
         }
         return new PylonSyncPayload(
                 getBlockPos(),
@@ -488,11 +467,13 @@ public class QuantumPylonBlockEntity extends BlockEntity {
     private void syncTelemetryToTrackingClients() {
         if (level == null || level.isClientSide) return;
         long availableEnergy = getAvailableEnergy();
-        List<PylonTelemetryPayload.ConnectionReading> readings = connections.stream()
-                .limit(PylonSyncPayload.MAX_SYNCED_CONNECTIONS)
-                .map(connection -> new PylonTelemetryPayload.ConnectionReading(
-                        connection.getLastTransferred(), describeConnection(connection, availableEnergy)))
-                .toList();
+        int count = Math.min(connections.size(), PylonSyncPayload.MAX_SYNCED_CONNECTIONS);
+        List<PylonTelemetryPayload.ConnectionReading> readings = new ArrayList<>(count);
+        for (int i = 0; i < count; i++) {
+            ConnectionData connection = connections.get(i);
+            readings.add(new PylonTelemetryPayload.ConnectionReading(
+                    connection.getLastTransferred(), describeConnection(connection, i, availableEnergy)));
+        }
         com.zerotheabsolute.quantumflux.network.ForgePacketDistributor.sendToPlayersTrackingChunk(
                 (net.minecraft.server.level.ServerLevel) level,
                 new ChunkPos(getBlockPos()),
@@ -506,34 +487,40 @@ public class QuantumPylonBlockEntity extends BlockEntity {
         if (networkId != null && level instanceof net.minecraft.server.level.ServerLevel serverLevel) {
             QFNetwork network = QuantumFluxNetworkManager.get(serverLevel).getNetwork(networkId);
             if (network != null && network.hasPylon(getBlockPos())) {
-                return loadedNetworkPylons(network).stream()
-                        .mapToLong(pylon -> pylon.energyStorage.getEnergyStored()).sum();
+                long available = 0;
+                for (BlockPos pos : network.getPylonPositions()) {
+                    var member = loadedMember(pos);
+                    if (member != null) available += member.energyStorage.getEnergyStored();
+                }
+                return available;
             }
         }
         return energyStorage.getEnergyStored();
     }
 
     public ConnectionStatus getConnectionStatus(BlockPos target) {
-        for (ConnectionData connection : connections) {
-            if (connection.getPos().equals(target)) return describeConnection(connection, getAvailableEnergy());
+        for (int i = 0; i < connections.size(); i++) {
+            ConnectionData connection = connections.get(i);
+            if (connection.getPos().equals(target)) return describeConnection(connection, i, getAvailableEnergy());
         }
         return ConnectionStatus.UNAVAILABLE;
     }
 
-    private ConnectionStatus describeConnection(ConnectionData connection, long availableEnergy) {
+    private ConnectionStatus describeConnection(ConnectionData connection, int index, long availableEnergy) {
         if (!isOutputEnabled()) return ConnectionStatus.PAUSED;
         BlockPos target = connection.getPos();
-        if (connections.indexOf(connection) >= getEffectiveMaxConnections()) return ConnectionStatus.CONNECTION_LIMIT;
+        if (index >= getEffectiveMaxConnections()) return ConnectionStatus.CONNECTION_LIMIT;
         if (level == null || level.isOutsideBuildHeight(target)
                 || !level.getWorldBorder().isWithinBounds(target)) return ConnectionStatus.UNAVAILABLE;
-        if (distanceTo(target) > getEffectiveRange()) return ConnectionStatus.OUT_OF_RANGE;
+        if (outOfRange(target)) return ConnectionStatus.OUT_OF_RANGE;
         if (!level.hasChunkAt(target)) return ConnectionStatus.UNLOADED;
-        if (level.getBlockState(target).isAir()) return ConnectionStatus.UNAVAILABLE;
-        if (level.getBlockState(target).getBlock() instanceof QuantumPylonBlock) return ConnectionStatus.PYLON_NETWORK;
+        var state = level.getBlockState(target);
+        if (state.isAir()) return ConnectionStatus.UNAVAILABLE;
+        if (state.getBlock() instanceof QuantumPylonBlock) return ConnectionStatus.PYLON_NETWORK;
         boolean hasInput = false;
         boolean allKnownFull = true;
         boolean accepts = false;
-        for (Direction face : Direction.values()) {
+        for (Direction face : FACES) {
             IEnergyStorage input = EnergyHelper.getEnergyCapability(level, target, face);
             if (input == null || !input.canReceive()) continue;
             hasInput = true;
@@ -776,8 +763,9 @@ public class QuantumPylonBlockEntity extends BlockEntity {
     //  Helpers
     // ══════════════════════════════════════════
 
-    private double distanceTo(BlockPos target) {
-        return Math.sqrt(getBlockPos().distSqr(target));
+    private boolean outOfRange(BlockPos target) {
+        int range = getEffectiveRange();
+        return getBlockPos().distSqr(target) > (double) range * range;
     }
 
     private PylonEnergyStorage createEnergyStorage(int capacity, int energy) {
