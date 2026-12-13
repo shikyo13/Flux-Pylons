@@ -335,16 +335,43 @@ public class QuantumPylonBlockEntity extends BlockEntity {
         return total;
     }
 
+    // The server can reload links and upgrade limits without changing the list size.
+    // Match the active prefix by identity so telemetry always reaches the current entries.
+    private static final class NearestOrder {
+        private final BlockPos origin;
+        private final ConnectionData[] original;
+        private final ConnectionData[] sorted;
+
+        NearestOrder(BlockPos origin, List<ConnectionData> links, int count) {
+            this.origin = origin;
+            original = new ConnectionData[count];
+            for (int i = 0; i < count; i++) original[i] = links.get(i);
+            sorted = original.clone();
+            java.util.Arrays.sort(sorted, Comparator.comparingDouble(link -> link.getPos().distSqr(origin)));
+        }
+
+        boolean matches(BlockPos pos, List<ConnectionData> links, int count) {
+            if (count != original.length || !pos.equals(origin)) return false;
+            for (int i = 0; i < count; i++) {
+                if (original[i] != links.get(i)) return false;
+            }
+            return true;
+        }
+    }
+
+    private NearestOrder nearestOrder;
+
     private int distributeNearestFirst(int availableEnergy) {
-        List<ConnectionData> sorted = new ArrayList<>(connections.subList(0,
-                Math.min(connections.size(), getEffectiveMaxConnections())));
-        BlockPos pylonPos = getBlockPos();
-        sorted.sort(Comparator.comparingDouble(c -> c.getPos().distSqr(pylonPos)));
+        int count = Math.min(connections.size(), getEffectiveMaxConnections());
+        BlockPos origin = getBlockPos();
+        if (nearestOrder == null || !nearestOrder.matches(origin, connections, count)) {
+            nearestOrder = new NearestOrder(origin, connections, count);
+        }
 
         int remaining = availableEnergy;
         int total = 0;
 
-        for (ConnectionData conn : sorted) {
+        for (ConnectionData conn : nearestOrder.sorted) {
             int sent = pushEnergyToBlock(conn.getPos(), remaining);
             conn.recordTransfer(sent);
             total += sent;
@@ -404,6 +431,7 @@ public class QuantumPylonBlockEntity extends BlockEntity {
     public void unlinkAll() {
         if (!connections.isEmpty()) {
             connections.clear();
+            nearestOrder = null;
             setChanged();
             queueSync();
         }
@@ -619,6 +647,7 @@ public class QuantumPylonBlockEntity extends BlockEntity {
         if (new UUID(0L, 0L).equals(this.networkId)) this.networkId = null;
 
         connections.clear();
+        nearestOrder = null;
         ListTag connList = tag.getList("Connections", Tag.TAG_COMPOUND);
         Set<BlockPos> seenPositions = new HashSet<>();
         int maximumConnections = PylonSyncPayload.MAX_SYNCED_CONNECTIONS;

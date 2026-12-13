@@ -24,6 +24,21 @@ public final class BeamRenderFrameBudget {
 
     private static final double RETAINED_SCORE_MULTIPLIER = 0.96;
 
+    private static BlockPos inspectedSource, inspectedReceiver;
+
+    public static void inspect(BlockPos source, BlockPos receiver) {
+        inspectedSource = source;
+        inspectedReceiver = receiver;
+    }
+
+    static boolean inspecting() {
+        return inspectedSource != null || inspectedReceiver != null;
+    }
+
+    static boolean matches(BlockPos source, BlockPos receiver) {
+        return source.equals(inspectedSource) || receiver.equals(inspectedReceiver);
+    }
+
     private static boolean allFit;
     private static long frameSequence;
     private static long preparedFrame = Long.MIN_VALUE;
@@ -100,7 +115,7 @@ public final class BeamRenderFrameBudget {
                         sourceX, sourceY, sourceZ,
                         target.getX() + 0.5, target.getY() + 0.5, target.getZ() + 0.5);
                 candidates.add(new BeamBudgetAllocator.Candidate(
-                        key, distanceSquared, lastSelection.contains(key)));
+                        key, matches(source, target) ? 0 : distanceSquared, lastSelection.contains(key)));
             }
         }
 

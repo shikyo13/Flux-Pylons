@@ -6,6 +6,69 @@
         "quantumflux:active": 1
       },
       "model": "quantumflux:item/quantum_gadget_active"
+    },
+    {
+      "predicate": {
+        "quantumflux:active": 1,
+        "quantumflux:reading": 0.0625
+      },
+      "model": "quantumflux:item/quantum_gadget_empty"
+    },
+    {
+      "predicate": {
+        "quantumflux:active": 1,
+        "quantumflux:reading": 0.125
+      },
+      "model": "quantumflux:item/quantum_gadget_low"
+    },
+    {
+      "predicate": {
+        "quantumflux:active": 1,
+        "quantumflux:reading": 0.1875
+      },
+      "model": "quantumflux:item/quantum_gadget_half"
+    },
+    {
+      "predicate": {
+        "quantumflux:active": 1,
+        "quantumflux:reading": 0.25
+      },
+      "model": "quantumflux:item/quantum_gadget_high"
+    },
+    {
+      "predicate": {
+        "quantumflux:active": 1,
+        "quantumflux:reading": 0.3125
+      },
+      "model": "quantumflux:item/quantum_gadget_full"
+    },
+    {
+      "predicate": {
+        "quantumflux:active": 1,
+        "quantumflux:reading": 0.375
+      },
+      "model": "quantumflux:item/quantum_gadget_flow"
+    },
+    {
+      "predicate": {
+        "quantumflux:active": 1,
+        "quantumflux:reading": 0.4375
+      },
+      "model": "quantumflux:item/quantum_gadget_idle"
+    },
+    {
+      "predicate": {
+        "quantumflux:active": 1,
+        "quantumflux:reading": 0.5
+      },
+      "model": "quantumflux:item/quantum_gadget_paused"
+    },
+    {
+      "predicate": {
+        "quantumflux:active": 1,
+        "quantumflux:reading": 0.5625
+      },
+      "model": "quantumflux:item/quantum_gadget_check"
     }
   ]
 }

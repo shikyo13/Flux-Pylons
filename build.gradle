@@ -73,6 +73,7 @@ tasks.named('jar', Jar).configure {
     exclude '.cache/**'
     manifest {
         attributes([
+                'MixinConfigs'         : 'quantumflux.mixins.json',
                 'Specification-Title'  : mod_id,
                 'Specification-Vendor' : mod_authors,
                 'Specification-Version': mod_version,

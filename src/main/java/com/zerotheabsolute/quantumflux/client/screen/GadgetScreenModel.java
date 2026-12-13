@@ -10,7 +10,6 @@ import com.zerotheabsolute.quantumflux.network.NetworkTelemetryPayload;
 import com.zerotheabsolute.quantumflux.util.BeamStyle;
 import com.zerotheabsolute.quantumflux.util.PriorityMode;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.resources.language.I18n;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 
@@ -51,14 +50,6 @@ final class GadgetScreenModel {
                 .findFirst().orElse(null);
     }
 
-    static Telemetry telemetry(UUID networkId) {
-        NetworkTelemetryPayload snapshot = ClientNetworkCache.snapshot(networkId);
-        if (snapshot == null) return new Telemetry(0, 0, 0, 0, 0, 0);
-        double peak = ClientNetworkCache.peak(networkId);
-        return new Telemetry(snapshot.energy(), snapshot.capacity(), snapshot.throughput(), peak,
-                snapshot.connections(), snapshot.loadedPylons());
-    }
-
     static Component networkRowLabel(NetworkListSyncS2CPayload.NetworkSummary network) {
         Component swatch = Component.literal("■ ").withStyle(style -> style.withColor(network.color()));
         String key = network.pylonCount() == 1 ? "networks.single" : "networks.entry";
@@ -81,8 +72,8 @@ final class GadgetScreenModel {
                 ? "screen.quantumflux.receiver.unloaded" : "screen.quantumflux.receiver.unavailable");
         if (!data.outputEnabled()) return PylonStatus.PAUSED.label();
         if (data.connections() == 0) return PylonStatus.NETWORK_BUFFER.label();
-        var snapshot = ClientNetworkCache.snapshot(networkId);
-        return PylonStatus.of(snapshot == null ? data.energy() : snapshot.energy(),
+        var totals = ClientNetworkCache.totals(networkId);
+        return PylonStatus.of(totals == null ? data.energy() : totals.energy(),
                 data.throughput(), data.connections()).label();
     }
 
@@ -95,15 +86,8 @@ final class GadgetScreenModel {
     }
 
     static Component connectionRowLabel(PylonSyncPayload.ConnectionEntry connection) {
-        String displayName = connection.displayName();
-        Component machineName;
-        if (displayName == null || displayName.isBlank()) {
-            machineName = Component.translatable("screen.quantumflux.pylons.unknown_machine");
-        } else if (I18n.exists(displayName)) {
-            machineName = Component.translatable(displayName);
-        } else {
-            machineName = Component.literal(displayName);
-        }
+        Component machineName = PylonReadout.machineLabel(connection).copy()
+                .append(" ").append(position(connection.pos()));
         return Component.translatable("screen.quantumflux.pylons.connection_entry",
                 machineName, connection.status().label(), formatRate(connection.lastTransferred()));
     }
@@ -173,7 +157,4 @@ final class GadgetScreenModel {
     static String formatRate(double rate) {
         return PylonReadout.formatRate(rate);
     }
-
-    record Telemetry(long energy, long capacity, double throughput,
-                     double peak, int connections, int loadedPylons) {}
 }
