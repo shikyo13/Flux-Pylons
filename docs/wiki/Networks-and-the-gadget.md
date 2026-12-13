@@ -4,7 +4,7 @@ Switch the gadget on with sneak-right-click in the air. Right-click the air to o
 
 | Tab | What it does |
 | --- | --- |
-| Networks | Create, find, join or select a network. |
+| Networks | Create or select a network and check your access and its pylon count. |
 | Overview | See loaded storage, output and recent output history. |
 | Pylons | Inspect registered pylons, including remote or unloaded positions. |
 | Members | Let the owner manage who can configure the network. |
@@ -15,6 +15,10 @@ Switch the gadget on with sneak-right-click in the air. Right-click the air to o
 Loaded pylons on a network share their stored FE within one dimension. A pylon beside your generator can supply the network without having local machine links. Other pylons draw from that shared pool to feed their linked machines.
 
 Each pylon keeps its own output limit and delivery priority. Pylons do not generate energy or keep chunks loaded. Power stored in an unloaded pylon becomes available again when its chunk loads.
+
+## Reading the beams
+
+In Pulse mode, highlights travel from the pylon toward a machine receiving energy. A faint line means the pylon has power and the link is idle. Check output in Overview to see the actual delivery rate. The network can still supply machines when beam rendering is disabled.
 
 ## Playing with friends
 

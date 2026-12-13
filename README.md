@@ -17,7 +17,7 @@ Feed a pylon from a generator or energy cell, link machines with the handheld Fl
 - Range, connection, transfer and buffer upgrades.
 - Redstone controls, network colors and adjustable beams and sound.
 - Network ownership, member permissions and optional passwords.
-- An animated guide in the gadget, included in 1.2.0.
+- An animated guide to setup, linking, power, status and upgrades. Open it with the ? button in the gadget.
 
 ## Getting started
 
@@ -40,9 +40,9 @@ The [wiki](https://github.com/shikyo13/Flux-Pylons/tree/main/docs/wiki) covers s
 | 1.20.1 | Forge 47.4.10 or later in the 47 series | 17 | [mc/1.20.1-forge](https://github.com/shikyo13/Flux-Pylons/tree/mc/1.20.1-forge) |
 | 1.20.1 | Fabric Loader 0.16.14 or later | 17 | [mc/1.20.1-fabric](https://github.com/shikyo13/Flux-Pylons/tree/mc/1.20.1-fabric) |
 
-Install the matching file on both the server and clients. ZeroMods Core 0.1.2 is bundled in every build; no separate Core download is needed. Compatible ZeroMods bundles share one loader-selected Core instance. An energy source from another mod is needed; Flux Pylons does not generate power or keep chunks loaded.
+Install the matching file on both the server and clients. Each build includes ZeroMods Core 0.1.4. You can install Flux Pylons without a separate Core download. Compatible ZeroMods bundles share one loader-selected Core instance. Supply power from another mod and keep the chunks containing your pylons and machines loaded.
 
-The Fabric builds use [Fabric API](https://modrinth.com/mod/fabric-api) and [Forge Config API Port](https://modrinth.com/mod/forge-config-api-port). Team Reborn's Energy API is bundled. Fabric energy is shown as E; Forge and NeoForge use FE.
+The Fabric builds use [Fabric API](https://modrinth.com/mod/fabric-api) and [Forge Config API Port](https://modrinth.com/mod/forge-config-api-port). Team Reborn's Energy API is bundled. Fabric shows energy in E. Forge and NeoForge use FE.
 
 Use the file's version and loader tags when downloading. See the [roadmap](ROADMAP.md) for planned ports.
 
@@ -50,7 +50,7 @@ See [Core integration](docs/CORE_INTEGRATION.md) for shared-code ownership and b
 
 ## Build
 
-Use JDK 21 and the included Gradle wrapper. Check out [ZeroMods Core](https://github.com/shikyo13/ZeroMods-Core) at `v0.1.2` in a sibling directory named `ZeroMods-Core` before building:
+Use JDK 21 and the included Gradle wrapper. Check out [ZeroMods Core](https://github.com/shikyo13/ZeroMods-Core) version `0.1.4` in a sibling directory named `ZeroMods-Core` before building:
 
 ```sh
 ./gradlew build

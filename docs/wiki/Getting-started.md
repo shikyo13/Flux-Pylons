@@ -6,12 +6,12 @@ On Fabric, install [Fabric API](https://modrinth.com/mod/fabric-api) and [Forge 
 
 1. Place the pylon and supply energy to any face. A short cable from your power source to the pylon works.
 2. Hold the gadget and sneak-right-click in the air to switch it on.
-3. Right-click in the air to open the gadget. Create a network, then select it.
+3. Right-click in the air to open the gadget. Create a network or select an existing one. Creating a network also selects it.
 4. Right-click either half of the pylon with the active gadget to assign it to that network and open its controls.
 5. Sneak-right-click the pylon to start linking. Right-click a nearby machine to connect it.
 6. Right-click the air to leave linking mode.
 
-The machine needs at least one enabled external energy input. Nothing has to be attached to that face: the pylon delivers wirelessly.
+The machine needs at least one enabled external energy input. The pylon delivers energy wirelessly and leaves that face available for other connections.
 
 With default settings, each pylon reaches 16 blocks and supports 20 machine links. Add [upgrades](Upgrades.md) when you need more range or capacity.
 
