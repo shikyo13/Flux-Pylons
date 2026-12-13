@@ -1,5 +1,10 @@
 package com.zerotheabsolute.quantumflux.client.tutorial;
 
+import com.zerotheabsolute.quantumflux.client.ClientDataCache;
+import com.zerotheabsolute.quantumflux.client.PylonReadout;
+import com.zerotheabsolute.quantumflux.network.PylonSyncPayload;
+import com.zerotheabsolute.quantumflux.util.ConnectionStatus;
+import net.minecraft.core.BlockPos;
 import com.zerotheabsolute.quantumflux.client.PylonStatus;
 import com.zeromods.core.client.ModelPreview;
 import com.zeromods.core.tutorial.TutorialTimeline;
@@ -24,9 +29,10 @@ final class FluxTutorialScenes {
 
     private FluxTutorialScenes() {}
 
-    static double[] durations() { return new double[] {24, 30, 24, 36, 24}; }
+    private static final double[] DURATIONS = {24, 30, 48, 36, 24};
+    static double[] durations() { return DURATIONS.clone(); }
     static Component title(int chapter) { return text(CHAPTERS[chapter] + ".title"); }
-    static int stepCount(int chapter) { return chapter == 3 ? 6 : chapter == 1 ? 5 : 4; }
+    static int stepCount(int chapter) { return (int) (DURATIONS[chapter] / STEP_SECONDS); }
     static int step(int chapter, double time) { return Math.min(stepCount(chapter) - 1, (int) (time / STEP_SECONDS)); }
     static Component caption(int chapter, double time) {
         return text(CHAPTERS[chapter] + ".step" + (step(chapter, time) + 1));
@@ -100,7 +106,7 @@ final class FluxTutorialScenes {
             double fill = TutorialTimeline.transition(local, 1.4, 5);
             node(graphics, 115, 96, text("source"), 1, COPPER);
             beam(graphics, 141, 96, 306, 96, TutorialTimeline.transition(local, 0, 1.4),
-                    local >= 1.4 ? time : -1, COPPER);
+                    local >= 1.4 && fill < 1 ? time : -1, COPPER);
             label(graphics, text("input"), 224, 75, COPPER);
             model(graphics, Assets.PYLON, 331, 84, 119);
             graphics.fill(278, 144, 384, 150, 0xFF35464C);
@@ -136,21 +142,74 @@ final class FluxTutorialScenes {
                 clicked && local < 2.35);
     }
 
+    private static void inspection(GuiGraphics graphics, int step, double time) {
+        var receiver = Assets.INPUTS[step];
+        label(graphics, text("example"), 111, 12, MUTED);
+        for (int i = 0; i < receiver.inputs().size(); i++) {
+            var input = receiver.inputs().get(i);
+            int y = 47 + i * 76;
+            if (input.link().status().showsBeam()) {
+                beam(graphics, 42, y - 15, 143, 85, 1, input.delivering() ? time : -1,
+                        input.delivering() ? ACCENT : MUTED);
+            }
+            model(graphics, Assets.PYLON, 40, y, 53);
+            label(graphics, Component.translatable("overlay.quantumflux.source", input.pos().getX(),
+                    input.pos().getY(), input.pos().getZ()), 61, y + 32, TEXT);
+        }
+        node(graphics, 169, 85, text("machine"), step == 3 ? 1 : Math.min(.6, .2 + (time - 24) / 30.0), ACCENT);
+        label(graphics, Assets.GADGET.getHoverName(), 342, 9, TEXT);
+        panel(graphics, 318, 23, 48, 48);
+        graphics.pose().pushPose();
+        graphics.pose().translate(322, 27, 0);
+        graphics.pose().scale(1.25f, 1.25f, 1);
+        graphics.setColor(0.32f, 0.94f, 1, 1);
+        graphics.blit(Assets.DISPLAYS[step], 0, 0, 0, 0, 32, 32, 32, 32);
+        graphics.setColor(1, 1, 1, 1);
+        graphics.pose().popPose();
+        graphics.pose().pushPose();
+        graphics.pose().translate(224, 67, 0);
+        PylonReadout.renderReceiver(graphics, Minecraft.getInstance(), receiver, text("machine"), 221);
+        graphics.pose().popPose();
+    }
+
+    private static ClientDataCache.Receiver example(ConnectionStatus first, ConnectionStatus second) {
+        BlockPos machine = new BlockPos(8, -59, 14);
+        var left = exampleInput(4, machine, first);
+        var right = exampleInput(8, machine, second);
+        return new ClientDataCache.Receiver(machine, java.util.List.of(left, right),
+                left.link().lastTransferred() + right.link().lastTransferred(), left);
+    }
+
+    private static ClientDataCache.Input exampleInput(int x, BlockPos target, ConnectionStatus state) {
+        int rate = state == ConnectionStatus.TRANSFERRING ? 125 : 0;
+        return new ClientDataCache.Input(new BlockPos(x, -60, 8),
+                new PylonSyncPayload.ConnectionEntry(target, "", rate, state), ACCENT);
+    }
+
     private static void power(GuiGraphics graphics, int step, double time) {
+        if (step >= 4) {
+            inspection(graphics, step - 4, time);
+            return;
+        }
         double local = time % STEP_SECONDS;
         boolean sharing = step >= 1;
-        boolean loaded = step < 3 || local < 1.5;
-        double fill = step < 2 ? 0 : step == 2 ? TutorialTimeline.transition(local, 0, 4.25) : .3 + local * .1;
+        boolean loaded = step < 3 || local >= 2.6;
+        double fill = step < 2 ? 0 : step == 2 ? TutorialTimeline.transition(local, 0, 4.25) : 0.36 + 0.64 * TutorialTimeline.transition(local, 2.6, 5.6);
         boolean sending = step >= 2 && loaded && fill < 1;
         label(graphics, text("example"), 76, 18, MUTED);
         node(graphics, 45, 88, text("source"), 1, COPPER);
-        beam(graphics, 71, 88, 141, 88, 1, step < 2 || sending ? time : -1, COPPER);
+        beam(graphics, 71, 88, 141, 88, 1, (step == 0 && local < 5.2) || sending ? time : -1, COPPER);
         label(graphics, text("input"), 103, 70, COPPER);
         model(graphics, Assets.PYLON, 158, 88, 110);
         if (sharing) {
             model(graphics, Assets.PYLON, 291, 88, 110);
             label(graphics, text("example_network"), 158, 150, ACCENT);
             label(graphics, text("example_network"), 291, 150, ACCENT);
+        }
+        if (step == 0) {
+            double stored = TutorialTimeline.transition(local, .25, 5.2);
+            graphics.fill(115, 135, 201, 141, 0xFF35464C);
+            graphics.fill(115, 135, 115 + (int) (86 * stored), 141, ACCENT);
         }
         if (step == 1) {
             double share = TutorialTimeline.transition(local, .6, 3.7) * .5;
@@ -285,16 +344,32 @@ final class FluxTutorialScenes {
             }
         }
         if (time < 0) return;
-        for (int pulse = 0; pulse < 3; pulse++) {
-            double fraction = (time * .45 + pulse / 3.0) % 1;
+        for (int pulse = 0; pulse < 2; pulse++) {
+            double fraction = (time * .5 + pulse * .5) % 1;
             if (fraction > progress) continue;
             int x = (int) Math.round(x1 + (x2 - x1) * fraction);
             int y = (int) Math.round(y1 + (y2 - y1) * fraction);
-            graphics.fill(x - 1, y - 1, x + 2, y + 2, TEXT);
+            int tail = Math.max(x1, x - 10);
+            int front = Math.min(x2, x + 2);
+            graphics.fill(tail, y - 2, front, y + 3, (color & 0xFFFFFF) | 0x45000000);
+            graphics.fill(Math.max(tail, x - 6), y - 1, front, y + 2, color);
+            graphics.fill(Math.max(tail, x - 2), y - 1, front, y + 2, TEXT);
         }
     }
 
     private static final class Assets {
+        static final ClientDataCache.Receiver[] INPUTS = {
+                example(ConnectionStatus.TRANSFERRING, ConnectionStatus.PAUSED),
+                example(ConnectionStatus.TRANSFERRING, ConnectionStatus.TRANSFERRING),
+                example(ConnectionStatus.PAUSED, ConnectionStatus.PAUSED),
+                example(ConnectionStatus.FULL, ConnectionStatus.FULL)
+        };
+        static final ResourceLocation[] DISPLAYS = {
+                ResourceLocation.fromNamespaceAndPath("quantumflux", "textures/item/gadget_flow.png"),
+                ResourceLocation.fromNamespaceAndPath("quantumflux", "textures/item/gadget_flow.png"),
+                ResourceLocation.fromNamespaceAndPath("quantumflux", "textures/item/gadget_paused.png"),
+                ResourceLocation.fromNamespaceAndPath("quantumflux", "textures/item/gadget_full.png")
+        };
         static final ItemStack PYLON = new ItemStack(QFItems.QUANTUM_PYLON.get());
         static final ItemStack GADGET_OFF = new ItemStack(QFItems.QUANTUM_GADGET.get());
         static final ItemStack GADGET = GADGET_OFF.copy();

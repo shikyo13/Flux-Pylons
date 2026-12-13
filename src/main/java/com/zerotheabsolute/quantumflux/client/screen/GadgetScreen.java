@@ -88,6 +88,9 @@ public final class GadgetScreen extends Screen {
     private boolean deleteArmed;
     private int deleteArmTicks;
     private boolean unlinkAllArmed;
+    private BlockPos pendingUnlink;
+    private int unlinkTicks;
+    private final Button[] beamButtons = new Button[BeamStyle.values().length];
 
     private String createNameDraft = "";
     private String renameDraft = "";
@@ -394,7 +397,10 @@ public final class GadgetScreen extends Screen {
             Button button = addButton(priorityLabel(mode), bx, priorityY, priorityWidth, BUTTON_HEIGHT,
                     ignored -> setPriority(mode));
             button.active = canMutate && data.priorityMode != mode;
-            if (!canMutate) button.setTooltip(Tooltip.create(mutationDisabledReason(configurable, near)));
+            button.setTooltip(Tooltip.create(canMutate
+                    ? Component.translatable("screen.quantumflux.priority."
+                            + mode.name().toLowerCase(java.util.Locale.ROOT) + "_hint")
+                    : mutationDisabledReason(configurable, near)));
         }
 
         int listY = connectionListY();
@@ -406,12 +412,34 @@ public final class GadgetScreen extends Screen {
             int rowY = listY + (i - connectionScroll) * (BUTTON_HEIGHT + ROW_GAP);
             int connectionIndex = i;
             Button row = addButton(connectionRowLabel(connection), x, rowY, contentWidth(), BUTTON_HEIGHT,
-                    ignored -> unlinkConnection(connection.pos()));
+                    ignored -> {
+                        pendingUnlink = connection.pos();
+                        unlinkAllArmed = false;
+                        unlinkTicks = 160;
+                        rebuildWidgets(false);
+                    });
             row.active = canMutate;
             row.setTooltip(Tooltip.create(connectionTooltip(connection, canMutate
                     ? Component.translatable("screen.quantumflux.pylons.unlink_tooltip", position(connection.pos()))
                     : mutationDisabledReason(configurable, near))));
             connectionRows.add(new ConnectionRow(connectionIndex, row));
+        }
+
+        if (pendingUnlink != null && (!canMutate || data.connections.stream()
+                .noneMatch(link -> link.pos().equals(pendingUnlink)))) pendingUnlink = null;
+        if (pendingUnlink != null) {
+            BlockPos target = pendingUnlink;
+            int actionY = contentBottom - BUTTON_HEIGHT;
+            int confirmWidth = contentWidth() - 74;
+            addButton(Component.translatable("screen.quantumflux.pylons.confirm_one", position(target)),
+                    x, actionY, confirmWidth, BUTTON_HEIGHT, ignored -> {
+                        pendingUnlink = null;
+                        unlinkConnection(target);
+                        rebuildWidgets(false);
+                    });
+            addButton(Component.translatable("gui.cancel"), x + confirmWidth + 4, actionY, 70, BUTTON_HEIGHT,
+                    ignored -> { pendingUnlink = null; rebuildWidgets(false); });
+            return;
         }
 
         if (!unlinkAllArmed) {
@@ -544,19 +572,19 @@ public final class GadgetScreen extends Screen {
             Button button = addButton(beamStyleLabel(style), bx, beamY, beamWidth, BUTTON_HEIGHT,
                     ignored -> setNetworkBeamStyle(network.uuid(), style));
             button.active = canConfigure && network.beamStyle() != style.ordinal();
-            if (!canConfigure) {
-                button.setTooltip(Tooltip.create(settingsDisabledReason(network)));
-            }
+            beamButtons[style.ordinal()] = button;
+            if (!canConfigure) button.setTooltip(Tooltip.create(settingsDisabledReason(network)));
+            else if (!hasBeamHintSpace()) button.setTooltip(Tooltip.create(beamHint(style.ordinal())));
         }
-        int visibleY = beamY + BUTTON_HEIGHT + 7;
+        int visibleY = beamY + BUTTON_HEIGHT + beamPreviewHeight() + 7;
         Component visibility = Component.translatable(network.beamsVisible()
                         ? "screen.quantumflux.settings.beams_on" : "screen.quantumflux.settings.beams_off");
         Button visible = addButton(visibility, x, visibleY, width, BUTTON_HEIGHT,
                 ignored -> toggleNetworkBeams(network.uuid()));
         visible.active = canConfigure;
-        if (!canConfigure) {
-            visible.setTooltip(Tooltip.create(settingsDisabledReason(network)));
-        }
+        visible.setTooltip(Tooltip.create(canConfigure
+                ? Component.translatable("screen.quantumflux.settings.visibility_hint")
+                : settingsDisabledReason(network)));
     }
 
     private void buildAccessSettings(NetworkListSyncS2CPayload.NetworkSummary network, boolean focusPrimary) {
@@ -644,6 +672,10 @@ public final class GadgetScreen extends Screen {
     public void tick() {
         super.tick();
         if (statusTicks > 0 && --statusTicks == 0) statusMessage = null;
+        if (pendingUnlink != null && --unlinkTicks <= 0) {
+            pendingUnlink = null;
+            rebuildWidgets(false);
+        }
         if (deleteArmed && deleteArmTicks > 0 && --deleteArmTicks == 0) {
             deleteArmed = false;
             rebuildWidgets(false);
@@ -761,6 +793,7 @@ public final class GadgetScreen extends Screen {
         if (keyCode == InputConstants.KEY_ESCAPE) {
             if (networkForm != NetworkForm.NONE) { cancelNetworkForm(); return true; }
             if (deleteArmed) { disarmDelete(); return true; }
+            if (pendingUnlink != null) { pendingUnlink = null; rebuildWidgets(false); return true; }
             if (unlinkAllArmed) { unlinkAllArmed = false; rebuildWidgets(false); return true; }
             if (selectedPylonPos != null) { closePylon(); return true; }
         }
@@ -832,6 +865,7 @@ public final class GadgetScreen extends Screen {
         passwordDraft = "";
         selectedPylonPos = null;
         deleteArmed = false;
+        pendingUnlink = null;
         unlinkAllArmed = false;
         networkScroll = 0;
         pylonScroll = 0;
@@ -911,6 +945,7 @@ public final class GadgetScreen extends Screen {
     private void openPylon(BlockPos pos) {
         selectedPylonPos = pos;
         connectionScroll = 0;
+        pendingUnlink = null;
         unlinkAllArmed = false;
         rebuildWidgets(false);
     }
@@ -918,6 +953,7 @@ public final class GadgetScreen extends Screen {
     private void closePylon() {
         selectedPylonPos = null;
         connectionScroll = 0;
+        pendingUnlink = null;
         unlinkAllArmed = false;
         rebuildWidgets(false);
     }
@@ -940,6 +976,7 @@ public final class GadgetScreen extends Screen {
         if (selectedPylonPos == null) return;
         sendGadgetAction(new GadgetActionPayload(
                 selectedPylonPos, GadgetAction.UNLINK_ALL, BlockPos.ZERO, 0, 0));
+        pendingUnlink = null;
         unlinkAllArmed = false;
         setStatus(Component.translatable("screen.quantumflux.status.request_sent"), TEXT_DIM);
         rebuildWidgets(false);
@@ -1094,6 +1131,39 @@ public final class GadgetScreen extends Screen {
     int settingsNameY() { return contentTop + 54; }
     int settingsColorY() { return contentTop + 96; }
     int settingsBeamY() { return contentTop + 60; }
+
+    int beamPreviewHeight() {
+        int available = contentBottom - settingsBeamY() - 2 * BUTTON_HEIGHT - 10;
+        int height = available >= 49 ? available - 34 : available;
+        return height < 14 ? 0 : Math.min(48, height);
+    }
+
+    int beamHintY() {
+        return settingsBeamY() + 2 * BUTTON_HEIGHT + 14 + beamPreviewHeight();
+    }
+
+    boolean hasBeamHintSpace() {
+        return contentBottom - beamHintY() >= 3 * font.lineHeight;
+    }
+
+    Component selectedBeamHint(int selected) {
+        for (int i = 0; i < beamButtons.length; i++) {
+            if (beamButtons[i] != null && beamButtons[i].isHovered()) return beamHint(i);
+        }
+        for (int i = 0; i < beamButtons.length; i++) {
+            if (beamButtons[i] != null && beamButtons[i].isFocused()) return beamHint(i);
+        }
+        return beamHint(selected);
+    }
+
+    private static Component beamHint(int index) {
+        String key = switch (index) {
+            case 1 -> "pulse";
+            case 2 -> "particle";
+            default -> "solid";
+        };
+        return Component.translatable("screen.quantumflux.beam." + key + "_hint");
+    }
 
     /** Long player-supplied names remain bounded, with the complete text available on hover. */
     void drawText(GuiGraphics graphics, Component text, int x, int y, int availableWidth, int color) {
