@@ -294,16 +294,18 @@ public class QuantumGadgetItem extends Item {
                     .withStyle(ChatFormatting.YELLOW));
             tooltip.add(Component.translatable("tooltip.quantumflux.linking_connect")
                     .withStyle(ChatFormatting.GRAY));
+            tooltip.add(Component.translatable("tooltip.quantumflux.linking_unlink")
+                    .withStyle(ChatFormatting.GRAY));
             tooltip.add(Component.translatable("tooltip.quantumflux.linking_cancel")
                     .withStyle(ChatFormatting.GRAY));
         } else if (active) {
             tooltip.add(Component.translatable("tooltip.quantumflux.open_manager")
                     .withStyle(ChatFormatting.GRAY));
+            tooltip.add(Component.translatable("tooltip.quantumflux.assign")
+                    .withStyle(ChatFormatting.GRAY));
             tooltip.add(Component.translatable("tooltip.quantumflux.start_linking")
                     .withStyle(ChatFormatting.GRAY));
         }
-        tooltip.add(Component.translatable("tooltip.quantumflux.flavor")
-                .withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
     }
 
     // ══════════════════════════════════════════

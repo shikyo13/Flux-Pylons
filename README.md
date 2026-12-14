@@ -18,7 +18,7 @@ Feed a pylon from a generator or energy cell, link machines with the handheld Fl
 - Range, connection, transfer and buffer upgrades.
 - Redstone controls, network colors and adjustable beams and sound.
 - Network ownership, member permissions and optional passwords.
-- An animated guide to setup, linking, power, status and upgrades. Open it with the ? button in the gadget.
+- Open **?** in the Flux Gadget for animated examples. Start in **Networks** for setup, or open help from a tab to see its controls.
 
 ## Getting started
 
@@ -27,7 +27,7 @@ Feed a pylon from a generator or energy cell, link machines with the handheld Fl
 3. Right-click the air to create or select a network.
 4. Right-click the pylon to assign it to that network.
 5. Sneak-right-click the pylon, then right-click nearby machines to link them.
-6. Right-click the air to leave linking mode.
+6. Right-click the air to finish. The links stay saved. Aim at a machine to see how much power it receives.
 
 The [wiki](https://github.com/shikyo13/Flux-Pylons/tree/main/docs/wiki) covers status readings, multiplayer, upgrades and troubleshooting.
 
