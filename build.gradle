@@ -134,3 +134,9 @@ dependencies { jarJar(implementation('com.zeromods:zeromods-core-neoforge-1.21.1
         prefer '0.1.5'
     }
 } }
+
+repositories { maven { url = 'https://api.modrinth.com/maven' } }
+dependencies {
+    compileOnly('maven.modrinth:kubejs:THIGFPwf') { transitive = false }
+    compileOnly('maven.modrinth:rhino:SqkDvOLG') { transitive = false }
+}
