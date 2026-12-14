@@ -3,6 +3,7 @@
   "id": "quantumflux",
   "version": "${version}",
   "name": "Flux Pylons",
+  "icon": "assets/quantumflux/icon.png",
   "description": "Power nearby machines wirelessly, keeping their faces free.",
   "authors": [
     "ZeroTheAbsolute"
@@ -32,7 +33,7 @@
     "fabric-api": ">=0.92.0",
     "team_reborn_energy": ">=3.0.0 <4",
     "forgeconfigapiport": ">=8.0.0 <9",
-    "zeromodscore": ">=0.1.4 <0.2.0"
+    "zeromodscore": ">=0.1.5 <0.2.0"
   },
   "custom": {
     "modrinth": {
