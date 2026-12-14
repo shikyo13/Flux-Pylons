@@ -6,7 +6,6 @@ import com.zerotheabsolute.quantumflux.client.PylonReadout;
 import com.zerotheabsolute.quantumflux.client.PylonStatus;
 import com.zerotheabsolute.quantumflux.network.NetworkListSyncS2CPayload;
 import com.zerotheabsolute.quantumflux.util.BeamStyle;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -249,9 +248,6 @@ final class GadgetScreenRenderer {
         }
     }
 
-    private static final ResourceLocation SOLID = new ResourceLocation("quantumflux", "textures/misc/beam_core.png");
-    private static final ResourceLocation PULSE = new ResourceLocation("quantumflux", "textures/misc/beam_pulse.png");
-
     private static void previewBeams(GadgetScreen screen, GuiGraphics graphics,
                                      NetworkListSyncS2CPayload.NetworkSummary network) {
         int width = (screen.contentWidth() - 4) / 3;
@@ -269,24 +265,11 @@ final class GadgetScreenRenderer {
                 graphics.fill(x, y + height - 2, x + width, y + height, ACCENT);
             }
             if (index == BeamStyle.PARTICLE.ordinal()) {
-                for (int spot = 0; spot < 6; spot++) {
-                    float progress = (phase + spot / 6f) % 1;
-                    int px = x + 12 + (int) (length * progress);
-                    graphics.fill(px - 1, line - 1, px + 2, line + 2, color);
-                }
+                BeamPreview.particles(graphics, x + 12, line, length, phase, color);
             } else {
                 boolean pulsing = index == BeamStyle.PULSE.ordinal();
                 int thickness = Math.min(pulsing ? 18 : 6, height - 2);
-                graphics.pose().pushPose();
-                graphics.pose().translate(x + 12, line + thickness / 2, 0);
-                graphics.pose().mulPose(com.mojang.math.Axis.ZN.rotationDegrees(90));
-                com.mojang.blaze3d.systems.RenderSystem.enableBlend();
-                graphics.setColor(((color >> 16) & 255) / 255f, ((color >> 8) & 255) / 255f, (color & 255) / 255f, 1);
-                graphics.blit(pulsing ? PULSE : SOLID, 0, 0, 0f, pulsing ? -phase * length : 0f,
-                        thickness, length, thickness, length);
-                graphics.setColor(1, 1, 1, 1);
-                com.mojang.blaze3d.systems.RenderSystem.disableBlend();
-                graphics.pose().popPose();
+                BeamPreview.draw(graphics, x + 12, line, length, thickness, pulsing, phase, color);
             }
             graphics.fill(x + 7, line - 3, x + 12, line + 3, color);
             graphics.fill(x + width - 12, line - 4, x + width - 6, line + 4, BORDER_DIM);

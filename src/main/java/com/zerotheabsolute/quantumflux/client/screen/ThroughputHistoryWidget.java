@@ -90,18 +90,33 @@ final class ThroughputHistoryWidget extends AbstractWidget {
 
     @Override
     protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        renderHistory(graphics, mouseX, mouseY, ClientNetworkCache.history(networkId),
+                ClientNetworkCache.peak(networkId), true, -1);
+    }
+
+    int renderExample(GuiGraphics graphics, List<ClientNetworkCache.HistoryPoint> points, int index,
+                      double peak, boolean gap) {
+        offset = points.size() - 1 - index;
+        span = seconds(points);
+        long newest = points.get(points.size() - 1).sampleTick();
+        int px = plotX(points.get(index).sampleTick(), newest);
+        if (gap) px = (px + plotX(points.get(index + 1).sampleTick(), newest)) / 2;
+        renderHistory(graphics, px, getY() + 20, points, peak, false, gap ? index : -1);
+        return px;
+    }
+
+    private void renderHistory(GuiGraphics graphics, int mouseX, int mouseY,
+            List<ClientNetworkCache.HistoryPoint> points, double maximum, boolean clip, int gapAfter) {
         var font = Minecraft.getInstance().font;
-        List<ClientNetworkCache.HistoryPoint> points = ClientNetworkCache.history(networkId);
         int x = getX(), y = getY();
         graphics.fill(x, y, x + width, y + height, GadgetScreenTheme.PANEL);
         graphics.renderOutline(x, y, width, height,
                 isFocused() ? GadgetScreenTheme.ACCENT : GadgetScreenTheme.BORDER_DIM);
-        double maximum = ClientNetworkCache.peak(networkId);
         if (points.isEmpty() || maximum <= 0) {
             renderAdvice(graphics);
             return;
         }
-        graphics.enableScissor(x + 2, y + 2, x + width - 2, y + height - 2);
+        if (clip) graphics.enableScissor(x + 2, y + 2, x + width - 2, y + height - 2);
         span = seconds(points);
         graphics.drawString(font, Component.translatable("screen.quantumflux.history.window", span),
                 x + 4, y + 4, GadgetScreenTheme.TEXT_DIM);
@@ -109,12 +124,11 @@ final class ThroughputHistoryWidget extends AbstractWidget {
         if (mouseX != lastMouseX || mouseY != lastMouseY) keyboard = false;
         lastMouseX = mouseX;
         lastMouseY = mouseY;
-        if (!keyboard && isHovered() && mouseY >= y + 15 && mouseY < y + height - (height >= 60 ? 18 : 3)) {
-            int near = nearestPoint(points, mouseX);
-            int sampleX = plotX(points.get(near).sampleTick(), points.get(points.size() - 1).sampleTick());
-            if (Math.abs(mouseX - sampleX) <= columnWidth() / 2.0 + 2) chosen = near;
+        if (!keyboard && (!clip || isHovered()) && mouseY >= y + 15 && mouseY < y + height - (height >= 60 ? 18 : 3)) {
+            chosen = sampleAt(points, mouseX);
         }
-        Component reading = reading(points, chosen);
+        Component reading = chosen < 0 ? Component.translatable("screen.quantumflux.guide.gap")
+                : reading(points, chosen);
         graphics.drawString(font, reading, x + width - font.width(reading) - 4, y + 4, GadgetScreenTheme.TEXT);
         int bottom = y + height - 4;
         int plotHeight = Math.max(1, height - 20);
@@ -137,42 +151,54 @@ final class ThroughputHistoryWidget extends AbstractWidget {
             graphics.fill(left, bottom - barHeight, left + columnWidth(), bottom, (color & 0xFFFFFF) | 0xA0000000);
             graphics.fill(left, bottom - barHeight, left + columnWidth(), bottom - barHeight + 1, color);
         }
-        graphics.disableScissor();
+        if (gapAfter >= 0) {
+            int left = plotX(points.get(gapAfter).sampleTick(), newest) + columnWidth() - columnWidth() / 2 + 1;
+            int right = plotX(points.get(gapAfter + 1).sampleTick(), newest) - columnWidth() / 2 - 1;
+            if (right > left) graphics.renderOutline(left, bottom - plotHeight, right - left, plotHeight, 0xFFE99C5A);
+        }
+        if (clip) graphics.disableScissor();
     }
 
     private static int seconds(List<ClientNetworkCache.HistoryPoint> points) {
-        long age = points.get(points.size() - 1).sampleTick() - points.get(0).sampleTick();
-        return age < 100 ? 5 : age < 200 ? 10 : age < 400 ? 20 : age < 600 ? 30 : 60;
+        long age = points.get(points.size() - 1).sampleTick() / 20 - points.get(0).sampleTick() / 20;
+        return age < 5 ? 5 : age < 10 ? 10 : age < 20 ? 20 : age < 30 ? 30 : 60;
     }
 
     private int columnWidth() {
-        return Math.max(1, Math.min(30, (width - 10) / span - 2));
+        return Math.max(1, Math.min(30, (width - 10) / (span + 1) - 2));
     }
 
     private int plotX(long tick, long newest) {
-        double fraction = Math.max(0, 1.0 - (newest - tick) / (20.0 * span));
+        double fraction = Math.max(0, 1.0 - (newest / 20 - tick / 20) / (double) span);
         int margin = 5 + columnWidth() / 2;
-        return getX() + margin + (int) ((width - 2 * margin) * fraction);
+        return getX() + margin + (int) Math.round((width - 2 * margin) * fraction);
     }
 
     private int selectedIndex(int count) {
         return com.zerotheabsolute.quantumflux.util.Numbers.clamp(count - 1 - offset, 0, count - 1);
     }
 
-    private int nearestPoint(List<ClientNetworkCache.HistoryPoint> points, double mouseX) {
-        int chosen = points.size() - 1;
-        double distance = Double.MAX_VALUE;
-        long newest = points.get(points.size() - 1).sampleTick();
-        for (int index = 0; index < points.size(); index++) {
-            double next = Math.abs(plotX(points.get(index).sampleTick(), newest) - mouseX);
-            if (next < distance) { distance = next; chosen = index; }
+    private int sampleAt(List<ClientNetworkCache.HistoryPoint> points, double mouseX) {
+        // Use the same one-second buckets as the cache. Missing seconds have no bar to select.
+        int margin = 5 + columnWidth() / 2;
+        int plotWidth = width - 2 * margin;
+        if (points.isEmpty() || plotWidth <= 0) return -1;
+        int lo = 0, hi = points.size() - 1;
+        long target = points.get(hi).sampleTick() / 20
+                - Math.round((getX() + width - margin - mouseX) * span / plotWidth);
+        while (lo <= hi) {
+            int mid = (lo + hi) >>> 1;
+            long second = points.get(mid).sampleTick() / 20;
+            if (second < target) lo = mid + 1;
+            else if (second > target) hi = mid - 1;
+            else return mid;
         }
-        return chosen;
+        return -1;
     }
 
     private Component reading(List<ClientNetworkCache.HistoryPoint> points, int index) {
         var point = points.get(index);
-        long secondsAgo = (points.get(points.size() - 1).sampleTick() - point.sampleTick()) / 20;
+        long secondsAgo = points.get(points.size() - 1).sampleTick() / 20 - point.sampleTick() / 20;
         return Component.translatable("screen.quantumflux.history.reading",
                 secondsAgo, PylonReadout.formatRate(point.throughput()));
     }
@@ -183,7 +209,8 @@ final class ThroughputHistoryWidget extends AbstractWidget {
         if (!points.isEmpty() && ClientNetworkCache.peak(networkId) > 0) {
             keyboard = false;
             span = seconds(points);
-            offset = points.size() - 1 - nearestPoint(points, mouseX);
+            int sample = sampleAt(points, mouseX);
+            if (sample >= 0) offset = points.size() - 1 - sample;
         }
     }
 

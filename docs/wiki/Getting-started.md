@@ -23,9 +23,19 @@ Assign it to the same network and link its nearby machines. Loaded pylons on the
 
 ## Animated guide
 
-In Flux Pylons 1.2.0 and later, press **?** inside the gadget to open the guide. Five chapters cover setup, linking, shared power, status readings and upgrades.
+Open the Flux Gadget and press **?**. The guide uses examples. Following a lesson leaves your inventory and network unchanged.
 
-Pause, replay or drag the timeline to revisit a step. Space pauses playback; R replays the chapter. Left and Right change chapters, or move five seconds when the timeline has keyboard focus. **Done** returns to the gadget. Singleplayer pauses while the guide is open.
+| Where you press **?** | What the guide shows |
+| --- | --- |
+| Networks | Power a furnace, switch on the gadget and assign your first pylon. |
+| Overview | Read past output and tell a missing sample from a zero reading. |
+| Pylons | Check a machine's coordinates, cancel an unlink and remove one link without disturbing another. |
+| Settings → General or Beams | Change the network color and compare beam styles during delivery and at rest. |
+| Settings → Access | Choose who can see or join a network. |
+| Members | Grant and revoke permission to edit pylons. |
 
-![The setup chapter in the gadget guide](https://raw.githubusercontent.com/shikyo13/Flux-Pylons/main/docs/images/guide-setup.png)
+For the first five chapters, start from **Networks**. Choose **Linking**, **Power**, **Status** or **Upgrades** to skip straight to a topic. Use **Next lesson** after **Upgrades** to reach the five chapters about network controls.
 
+Press **Space** to pause or resume and **R** to replay. Drag the timeline to pause at a step. Left and Right change chapters, or move five seconds when the timeline has keyboard focus. **Done** returns to the gadget.
+
+![A generator powers a pylon, which sends energy wirelessly to a furnace](https://raw.githubusercontent.com/shikyo13/Flux-Pylons/main/docs/images/guide-setup.png)
