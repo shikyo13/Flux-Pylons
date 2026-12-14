@@ -70,5 +70,1551 @@
       },
       "model": "quantumflux:item/quantum_gadget_check"
     }
+  ],
+  "elements": [
+    {
+      "name": "worn instrument housing",
+      "from": [
+        3.25,
+        1.375,
+        5.5
+      ],
+      "to": [
+        12.75,
+        13.625,
+        9.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#body",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        },
+        "south": {
+          "texture": "#body",
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "rear access plate",
+      "from": [
+        3.7,
+        2,
+        9.45
+      ],
+      "to": [
+        12.3,
+        13,
+        9.75
+      ],
+      "faces": {
+        "down": {
+          "texture": "#body",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ],
+          "rotation": 90
+        },
+        "up": {
+          "texture": "#body",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ],
+          "rotation": 90
+        },
+        "south": {
+          "texture": "#body",
+          "uv": [
+            8,
+            8,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#body",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ]
+        },
+        "east": {
+          "texture": "#body",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ]
+        }
+      }
+    },
+    {
+      "name": "copper edge bumper",
+      "from": [
+        2.6875,
+        1.6875,
+        5.0625
+      ],
+      "to": [
+        3.5,
+        13.3125,
+        9.875
+      ],
+      "faces": {
+        "north": {
+          "texture": "#frame",
+          "uv": [
+            14.776471,
+            0.981132,
+            16.0,
+            15.018868
+          ]
+        },
+        "south": {
+          "texture": "#frame",
+          "uv": [
+            0.0,
+            0.981132,
+            1.223529,
+            15.018868
+          ]
+        },
+        "west": {
+          "texture": "#grip",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#grip",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "copper edge bumper",
+      "from": [
+        12.5,
+        1.6875,
+        5.0625
+      ],
+      "to": [
+        13.3125,
+        13.3125,
+        9.875
+      ],
+      "faces": {
+        "north": {
+          "texture": "#frame",
+          "uv": [
+            0.0,
+            0.981132,
+            1.223529,
+            15.018868
+          ]
+        },
+        "south": {
+          "texture": "#frame",
+          "uv": [
+            14.776471,
+            0.981132,
+            16.0,
+            15.018868
+          ]
+        },
+        "west": {
+          "texture": "#grip",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#grip",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "copper end bumper",
+      "from": [
+        2.6875,
+        0.875,
+        5.0625
+      ],
+      "to": [
+        13.3125,
+        1.6875,
+        9.875
+      ],
+      "faces": {
+        "down": {
+          "texture": "#grip",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "rotation": 90
+        },
+        "up": {
+          "texture": "#grip",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "rotation": 90
+        },
+        "north": {
+          "texture": "#frame",
+          "uv": [
+            0.0,
+            15.018868,
+            16.0,
+            16.0
+          ]
+        },
+        "south": {
+          "texture": "#frame",
+          "uv": [
+            0.0,
+            15.018868,
+            16.0,
+            16.0
+          ]
+        },
+        "west": {
+          "texture": "#grip",
+          "uv": [
+            0,
+            0,
+            16,
+            1
+          ]
+        },
+        "east": {
+          "texture": "#grip",
+          "uv": [
+            0,
+            0,
+            16,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "name": "copper end bumper",
+      "from": [
+        2.6875,
+        13.3125,
+        5.0625
+      ],
+      "to": [
+        13.3125,
+        14.125,
+        9.875
+      ],
+      "faces": {
+        "down": {
+          "texture": "#grip",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "rotation": 90
+        },
+        "up": {
+          "texture": "#grip",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "rotation": 90
+        },
+        "north": {
+          "texture": "#frame",
+          "uv": [
+            0.0,
+            0.0,
+            16.0,
+            0.981132
+          ]
+        },
+        "south": {
+          "texture": "#frame",
+          "uv": [
+            0.0,
+            0.0,
+            16.0,
+            0.981132
+          ]
+        },
+        "west": {
+          "texture": "#grip",
+          "uv": [
+            0,
+            0,
+            16,
+            1
+          ]
+        },
+        "east": {
+          "texture": "#grip",
+          "uv": [
+            0,
+            0,
+            16,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "name": "dark recessed display bezel",
+      "from": [
+        5.48,
+        5.5,
+        5.08
+      ],
+      "to": [
+        12.03,
+        11.65,
+        5.52
+      ],
+      "faces": {
+        "down": {
+          "texture": "#body",
+          "uv": [
+            8,
+            8,
+            16,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#body",
+          "uv": [
+            8,
+            8,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#body",
+          "uv": [
+            8,
+            8,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#body",
+          "uv": [
+            8,
+            8,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#body",
+          "uv": [
+            8,
+            8,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "network readout",
+      "from": [
+        6,
+        5.9,
+        4.97
+      ],
+      "to": [
+        11.5,
+        11.25,
+        5.1
+      ],
+      "faces": {
+        "north": {
+          "texture": "#energy",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "tintindex": 0,
+          "neoforge_data": {
+            "block_light": 15,
+            "sky_light": 15
+          }
+        },
+        "east": {
+          "texture": "#body",
+          "uv": [
+            9,
+            9,
+            10,
+            10
+          ]
+        },
+        "west": {
+          "texture": "#body",
+          "uv": [
+            9,
+            9,
+            10,
+            10
+          ]
+        },
+        "up": {
+          "texture": "#body",
+          "uv": [
+            9,
+            9,
+            10,
+            10
+          ]
+        },
+        "down": {
+          "texture": "#body",
+          "uv": [
+            9,
+            9,
+            10,
+            10
+          ]
+        }
+      },
+      "shade": false
+    },
+    {
+      "name": "green upper status lamp",
+      "from": [
+        3.9,
+        9.6,
+        4.95
+      ],
+      "to": [
+        5,
+        10.95,
+        5.55
+      ],
+      "faces": {
+        "north": {
+          "texture": "#indicator",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "tintindex": 1,
+          "neoforge_data": {
+            "block_light": 15,
+            "sky_light": 15
+          }
+        }
+      },
+      "shade": false
+    },
+    {
+      "name": "red lower status lamp",
+      "from": [
+        3.9,
+        7.7,
+        4.95
+      ],
+      "to": [
+        5,
+        9.05,
+        5.55
+      ],
+      "faces": {
+        "north": {
+          "texture": "#indicator",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "tintindex": 2,
+          "neoforge_data": {
+            "block_light": 15,
+            "sky_light": 15
+          }
+        }
+      },
+      "shade": false
+    },
+    {
+      "name": "short antenna copper socket",
+      "from": [
+        9.55,
+        13.9,
+        6.35
+      ],
+      "to": [
+        11.65,
+        14.7,
+        8.45
+      ],
+      "faces": {
+        "up": {
+          "texture": "#copper",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        },
+        "north": {
+          "texture": "#copper",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ],
+          "rotation": 90
+        },
+        "south": {
+          "texture": "#copper",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ],
+          "rotation": 90
+        },
+        "west": {
+          "texture": "#copper",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ],
+          "rotation": 90
+        },
+        "east": {
+          "texture": "#copper",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ],
+          "rotation": 90
+        }
+      }
+    },
+    {
+      "name": "short antenna",
+      "from": [
+        10.1,
+        14.6,
+        6.9
+      ],
+      "to": [
+        11.1,
+        17.4,
+        7.9
+      ],
+      "faces": {
+        "north": {
+          "texture": "#body",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ]
+        },
+        "south": {
+          "texture": "#body",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ]
+        },
+        "west": {
+          "texture": "#body",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ]
+        },
+        "east": {
+          "texture": "#body",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ]
+        }
+      }
+    },
+    {
+      "name": "antenna copper tip",
+      "from": [
+        9.98,
+        17.1,
+        6.78
+      ],
+      "to": [
+        11.22,
+        17.65,
+        8.02
+      ],
+      "faces": {
+        "up": {
+          "texture": "#copper",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ]
+        },
+        "north": {
+          "texture": "#copper",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ],
+          "rotation": 90
+        },
+        "south": {
+          "texture": "#copper",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ],
+          "rotation": 90
+        },
+        "west": {
+          "texture": "#copper",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ],
+          "rotation": 90
+        },
+        "east": {
+          "texture": "#copper",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ],
+          "rotation": 90
+        }
+      }
+    },
+    {
+      "name": "bottom connector",
+      "from": [
+        6.5,
+        0.5,
+        6
+      ],
+      "to": [
+        9.5,
+        2,
+        9
+      ],
+      "faces": {
+        "down": {
+          "texture": "#body",
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#body",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ],
+          "rotation": 90
+        },
+        "south": {
+          "texture": "#body",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ],
+          "rotation": 90
+        },
+        "west": {
+          "texture": "#body",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ],
+          "rotation": 90
+        },
+        "east": {
+          "texture": "#body",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ],
+          "rotation": 90
+        }
+      }
+    },
+    {
+      "name": "service vent lip",
+      "from": [
+        6,
+        3,
+        4.98
+      ],
+      "to": [
+        11.4,
+        3.18,
+        5.52
+      ],
+      "faces": {
+        "down": {
+          "texture": "#body",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ],
+          "rotation": 90
+        },
+        "up": {
+          "texture": "#body",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ],
+          "rotation": 90
+        },
+        "north": {
+          "texture": "#body",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ],
+          "rotation": 90
+        },
+        "west": {
+          "texture": "#body",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ],
+          "rotation": 90
+        },
+        "east": {
+          "texture": "#body",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ],
+          "rotation": 90
+        }
+      }
+    },
+    {
+      "name": "service vent lip",
+      "from": [
+        6,
+        3.75,
+        4.98
+      ],
+      "to": [
+        11.4,
+        3.93,
+        5.52
+      ],
+      "faces": {
+        "down": {
+          "texture": "#body",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ],
+          "rotation": 90
+        },
+        "up": {
+          "texture": "#body",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ],
+          "rotation": 90
+        },
+        "north": {
+          "texture": "#body",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ],
+          "rotation": 90
+        },
+        "west": {
+          "texture": "#body",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ],
+          "rotation": 90
+        },
+        "east": {
+          "texture": "#body",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ],
+          "rotation": 90
+        }
+      }
+    },
+    {
+      "name": "service vent lip",
+      "from": [
+        6,
+        4.5,
+        4.98
+      ],
+      "to": [
+        11.4,
+        4.68,
+        5.52
+      ],
+      "faces": {
+        "down": {
+          "texture": "#body",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ],
+          "rotation": 90
+        },
+        "up": {
+          "texture": "#body",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ],
+          "rotation": 90
+        },
+        "north": {
+          "texture": "#body",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ],
+          "rotation": 90
+        },
+        "west": {
+          "texture": "#body",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ],
+          "rotation": 90
+        },
+        "east": {
+          "texture": "#body",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ],
+          "rotation": 90
+        }
+      }
+    },
+    {
+      "name": "front fastener",
+      "from": [
+        3.9,
+        2.5,
+        5.01
+      ],
+      "to": [
+        4.48,
+        3.08,
+        5.53
+      ],
+      "faces": {
+        "down": {
+          "texture": "#body",
+          "uv": [
+            2,
+            2,
+            4,
+            4
+          ]
+        },
+        "up": {
+          "texture": "#body",
+          "uv": [
+            2,
+            2,
+            4,
+            4
+          ]
+        },
+        "north": {
+          "texture": "#screw",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#body",
+          "uv": [
+            2,
+            2,
+            4,
+            4
+          ]
+        },
+        "east": {
+          "texture": "#body",
+          "uv": [
+            2,
+            2,
+            4,
+            4
+          ]
+        }
+      }
+    },
+    {
+      "name": "front fastener",
+      "from": [
+        11.7,
+        2.5,
+        5.01
+      ],
+      "to": [
+        12.28,
+        3.08,
+        5.53
+      ],
+      "faces": {
+        "down": {
+          "texture": "#body",
+          "uv": [
+            2,
+            2,
+            4,
+            4
+          ]
+        },
+        "up": {
+          "texture": "#body",
+          "uv": [
+            2,
+            2,
+            4,
+            4
+          ]
+        },
+        "north": {
+          "texture": "#screw",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#body",
+          "uv": [
+            2,
+            2,
+            4,
+            4
+          ]
+        },
+        "east": {
+          "texture": "#body",
+          "uv": [
+            2,
+            2,
+            4,
+            4
+          ]
+        }
+      }
+    },
+    {
+      "name": "front fastener",
+      "from": [
+        3.9,
+        12.4,
+        5.01
+      ],
+      "to": [
+        4.48,
+        12.98,
+        5.53
+      ],
+      "faces": {
+        "down": {
+          "texture": "#body",
+          "uv": [
+            2,
+            2,
+            4,
+            4
+          ]
+        },
+        "up": {
+          "texture": "#body",
+          "uv": [
+            2,
+            2,
+            4,
+            4
+          ]
+        },
+        "north": {
+          "texture": "#screw",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#body",
+          "uv": [
+            2,
+            2,
+            4,
+            4
+          ]
+        },
+        "east": {
+          "texture": "#body",
+          "uv": [
+            2,
+            2,
+            4,
+            4
+          ]
+        }
+      }
+    },
+    {
+      "name": "front fastener",
+      "from": [
+        11.7,
+        12.4,
+        5.01
+      ],
+      "to": [
+        12.28,
+        12.98,
+        5.53
+      ],
+      "faces": {
+        "down": {
+          "texture": "#body",
+          "uv": [
+            2,
+            2,
+            4,
+            4
+          ]
+        },
+        "up": {
+          "texture": "#body",
+          "uv": [
+            2,
+            2,
+            4,
+            4
+          ]
+        },
+        "north": {
+          "texture": "#screw",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#body",
+          "uv": [
+            2,
+            2,
+            4,
+            4
+          ]
+        },
+        "east": {
+          "texture": "#body",
+          "uv": [
+            2,
+            2,
+            4,
+            4
+          ]
+        }
+      }
+    },
+    {
+      "name": "vent surround",
+      "from": [
+        5.68,
+        2.65,
+        5.21
+      ],
+      "to": [
+        11.67,
+        5.03,
+        5.51
+      ],
+      "faces": {
+        "north": {
+          "texture": "#body",
+          "uv": [
+            8,
+            8,
+            16,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#body",
+          "uv": [
+            8,
+            8,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#body",
+          "uv": [
+            8,
+            8,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#body",
+          "uv": [
+            8,
+            8,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#body",
+          "uv": [
+            8,
+            8,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "antenna ferrule",
+      "from": [
+        9.86,
+        14.68,
+        6.66
+      ],
+      "to": [
+        11.34,
+        15.22,
+        8.14
+      ],
+      "faces": {
+        "north": {
+          "texture": "#body",
+          "rotation": 90,
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ]
+        },
+        "south": {
+          "texture": "#body",
+          "rotation": 90,
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ]
+        },
+        "up": {
+          "texture": "#body",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ]
+        },
+        "down": {
+          "texture": "#body",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ]
+        },
+        "west": {
+          "texture": "#body",
+          "rotation": 90,
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ]
+        },
+        "east": {
+          "texture": "#body",
+          "rotation": 90,
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ]
+        }
+      }
+    },
+    {
+      "name": "antenna contact",
+      "from": [
+        9.89,
+        15.22,
+        6.69
+      ],
+      "to": [
+        11.31,
+        15.49,
+        8.11
+      ],
+      "faces": {
+        "north": {
+          "texture": "#copper",
+          "rotation": 90,
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ]
+        },
+        "south": {
+          "texture": "#copper",
+          "rotation": 90,
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ]
+        },
+        "up": {
+          "texture": "#copper",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ]
+        },
+        "down": {
+          "texture": "#copper",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ]
+        },
+        "west": {
+          "texture": "#copper",
+          "rotation": 90,
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ]
+        },
+        "east": {
+          "texture": "#copper",
+          "rotation": 90,
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ]
+        }
+      }
+    },
+    {
+      "name": "mode selector",
+      "from": [
+        3.96,
+        4.43,
+        4.94
+      ],
+      "to": [
+        5.03,
+        6.63,
+        5.52
+      ],
+      "faces": {
+        "north": {
+          "texture": "#body",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ]
+        },
+        "up": {
+          "texture": "#body",
+          "rotation": 90,
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ]
+        },
+        "down": {
+          "texture": "#body",
+          "rotation": 90,
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ]
+        },
+        "west": {
+          "texture": "#body",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ]
+        },
+        "east": {
+          "texture": "#body",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ]
+        }
+      }
+    },
+    {
+      "name": "thumb switch",
+      "from": [
+        3.86,
+        4.58,
+        4.53
+      ],
+      "to": [
+        5.13,
+        5.57,
+        5.02
+      ],
+      "faces": {
+        "north": {
+          "texture": "#copper",
+          "rotation": 90,
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ]
+        },
+        "south": {
+          "texture": "#copper",
+          "rotation": 90,
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ]
+        },
+        "up": {
+          "texture": "#copper",
+          "rotation": 90,
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ]
+        },
+        "down": {
+          "texture": "#copper",
+          "rotation": 90,
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ]
+        },
+        "west": {
+          "texture": "#copper",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ]
+        },
+        "east": {
+          "texture": "#copper",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ]
+        }
+      }
+    }
   ]
 }

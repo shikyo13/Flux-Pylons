@@ -5,7 +5,7 @@
 1. Open the pylon's machine list. Confirm that the machine is linked and read its status or tooltip.
 2. Enable an external energy input in the machine's side configuration. A machine that only exposes internal storage cannot receive wireless power.
 3. Confirm the machine is in range and its chunk is loaded.
-4. Read the pylon's redstone rule. **Signal required** waits for a signal; **Signal pauses** stops output while a signal is present.
+4. Read the pylon's redstone rule. **Signal required** waits for a signal. **Signal pauses** stops output while a signal is present.
 5. Confirm the machine actually has demand. A full machine will not accept more energy.
 
 ## The local buffer reads zero
@@ -26,7 +26,7 @@ Let connected machines drain storage to the server's configured base capacity fi
 
 ## I cannot find the animated guide
 
-The guide is included in version **1.2.0 and later**. Open the gadget and press **?**. Version 1.1.0 does not have that button.
+Open the gadget and press **?**. If you see a lesson on another topic, choose **Done**, switch to **Networks** and press **?** again for setup.
 
 ## Can I include the mod in a modpack?
 
