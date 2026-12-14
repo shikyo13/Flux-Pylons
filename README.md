@@ -1,5 +1,7 @@
 # Flux Pylons
 
+<img align="right" src="docs/images/project-logo.png" width="128" height="128" alt="Flux Pylons">
+
 Power nearby machines wirelessly, leaving their faces free for items, fluids and the rest of your setup. One pylon can supply several machines without a cable or receiver block attached to each one.
 
 Feed a pylon from a generator or energy cell, link machines with the handheld Flux Gadget, and add more pylons to cover your base. Inspired by Draconic Evolution's wireless energy crystals and Tesla coils.
