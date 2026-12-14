@@ -8,6 +8,8 @@ Feed a pylon from a generator or energy cell, link machines with the handheld Fl
 
 ![Flux Pylon and Flux Gadget](docs/images/pylon-and-gadget.png)
 
+[Gallery and video guides](docs/gallery/README.md)
+
 ## Features
 
 - Wireless delivery to linked machines with an enabled external energy input.
