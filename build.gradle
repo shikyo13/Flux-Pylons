@@ -137,3 +137,9 @@ configurations.jarJar.attributes {
     attribute(net.neoforged.moddevgradle.legacyforge.internal.MinecraftMappings.ATTRIBUTE,
             objects.named(net.neoforged.moddevgradle.legacyforge.internal.MinecraftMappings, 'srg'))
 }
+
+repositories { maven { url = 'https://api.modrinth.com/maven' } }
+dependencies {
+    compileOnly('maven.modrinth:kubejs:hVR2xUSr') { transitive = false }
+    compileOnly('maven.modrinth:rhino:uNALdylI') { transitive = false }
+}

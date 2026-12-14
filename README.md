@@ -33,6 +33,8 @@ The [wiki](https://github.com/shikyo13/Flux-Pylons/tree/main/docs/wiki) covers s
 
 ## Compatibility
 
+[Optional KubeJS integration](docs/wiki/KubeJS.md) lets pack authors link receivers, set output rules and track delivered FE from server scripts on NeoForge 1.21.1 and Forge or Fabric 1.20.1.
+
 | Minecraft | Loader | Java | Source |
 | --- | --- | --- | --- |
 | 1.21.1 | NeoForge 21.1.206 or later in the 21.1 series | 21 | [main](https://github.com/shikyo13/Flux-Pylons/tree/main) |
@@ -41,7 +43,7 @@ The [wiki](https://github.com/shikyo13/Flux-Pylons/tree/main/docs/wiki) covers s
 | 1.20.1 | Forge 47.4.10 or later in the 47 series | 17 | [mc/1.20.1-forge](https://github.com/shikyo13/Flux-Pylons/tree/mc/1.20.1-forge) |
 | 1.20.1 | Fabric Loader 0.16.14 or later | 17 | [mc/1.20.1-fabric](https://github.com/shikyo13/Flux-Pylons/tree/mc/1.20.1-fabric) |
 
-Install the matching file on both the server and clients. Each build includes ZeroMods Core 0.1.4. You can install Flux Pylons without a separate Core download. Compatible ZeroMods bundles share one loader-selected Core instance. Supply power from another mod and keep the chunks containing your pylons and machines loaded.
+Install the matching file on both the server and clients. Each build includes ZeroMods Core 0.1.5. You can install Flux Pylons without a separate Core download. Compatible ZeroMods bundles share one loader-selected Core instance. Supply power from another mod and keep the chunks containing your pylons and machines loaded.
 
 The Fabric builds use [Fabric API](https://modrinth.com/mod/fabric-api) and [Forge Config API Port](https://modrinth.com/mod/forge-config-api-port). Team Reborn's Energy API is bundled. Fabric shows energy in E. Forge and NeoForge use FE.
 
@@ -51,7 +53,7 @@ See [Core integration](docs/CORE_INTEGRATION.md) for shared-code ownership and b
 
 ## Build
 
-Use JDK 17 and the included Gradle wrapper. Check out [ZeroMods Core](https://github.com/shikyo13/ZeroMods-Core) version `0.1.4` in a sibling directory named `ZeroMods-Core` before building:
+Use JDK 17 and the included Gradle wrapper. Check out [ZeroMods Core](https://github.com/shikyo13/ZeroMods-Core) version `0.1.5` in a sibling directory named `ZeroMods-Core` before building:
 
 ```sh
 ./gradlew build

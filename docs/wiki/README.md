@@ -9,6 +9,7 @@ Power nearby machines without cables or a receiver block attached to each one. F
 - [Power and status readings](Power-and-status.md)
 - [Upgrades](Upgrades.md)
 - [Configuration](Configuration.md)
+- [KubeJS](KubeJS.md)
 - [Troubleshooting](Troubleshooting.md)
 
 Download the mod from [CurseForge](https://www.curseforge.com/minecraft/mc-mods/flux-pylons). Flux Pylons supports **Minecraft 1.21.1 on NeoForge, Forge and Fabric**, plus **Minecraft 1.20.1 on Forge and Fabric**. Choose the matching file and install it on both the server and clients. Flux Pylons needs an energy source from another mod.
