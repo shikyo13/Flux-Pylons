@@ -24,7 +24,13 @@ In Pulse mode, highlights travel from the pylon toward a machine receiving energ
 
 ## Playing with friends
 
-Networks have an owner and a member list. Add a player as a member to let them configure your pylons. Making a network publicly visible does not by itself give everyone permission to change it. Password and visibility settings control how players find and join the network.
+The owner chooses an access mode under **Settings → Access**.
+
+- **Private** keeps access to the owner and members.
+- **Public** lets guests view the network. Only members and the owner can edit pylons.
+- **Password** lets players join as members. Enter the password and press **Set** before sharing it.
+
+To grant access to one player, open **Members**, enter their Minecraft name and choose **Add**. Removing them revokes membership. If they know a shared password, change it to prevent them from rejoining.
 
 The gadget can show remote pylon information, but changing a pylon or its links still requires you to be nearby and have permission. Spawn protection and claim rules can prevent an action.
 

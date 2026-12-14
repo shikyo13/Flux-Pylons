@@ -167,8 +167,13 @@ public final class GadgetScreen extends Screen {
 
         if (showTabs()) addTabButtons();
         Button guide = addRenderableWidget(Button.builder(Component.literal("?"),
-                ignored -> FluxTutorialScreen.open(this, selectedTab == Tab.NETWORKS ? 0
-                        : selectedTab == Tab.PYLONS || selectedTab == Tab.OVERVIEW ? 3 : 2))
+                ignored -> FluxTutorialScreen.open(this, switch (selectedTab) {
+                    case NETWORKS -> 0;
+                    case OVERVIEW -> 5;
+                    case PYLONS -> 6;
+                    case SETTINGS -> settingsPage == SettingsPage.ACCESS ? 8 : 7;
+                    case MEMBERS -> 9;
+                }))
                 .bounds(panelX + panelWidth - 26, panelY + 4, 20, 17)
                 .createNarration(defaultNarration -> Component.translatable("screen.quantumflux.guide.title")).build());
         guide.setTooltip(Tooltip.create(Component.translatable("screen.quantumflux.guide.title")));
