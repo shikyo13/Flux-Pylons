@@ -4,7 +4,7 @@ Power nearby machines wirelessly, leaving their faces free for items, fluids and
 
 Feed a pylon from a generator or energy cell, link machines with the handheld Flux Gadget, and add more pylons to cover your base. Inspired by Draconic Evolution's wireless energy crystals and Tesla coils.
 
-[Download](https://www.curseforge.com/minecraft/mc-mods/flux-pylons) · [Wiki](https://github.com/shikyo13/Flux-Pylons/tree/main/docs/wiki) · [Issues](https://github.com/shikyo13/Flux-Pylons/issues) · [Discord](https://discord.gg/NrdXnbWzGC) · [Showcase](https://youtu.be/Ngc5F5Z9F7c)
+[Download](https://www.curseforge.com/minecraft/mc-mods/flux-pylons) · [Wiki](https://github.com/shikyo13/Flux-Pylons/tree/main/docs/wiki) · [Issues](https://github.com/shikyo13/Flux-Pylons/issues) · [Discord](https://discord.gg/NrdXnbWzGC) · [Showcase](https://youtu.be/mfTmxEDXHEw)
 
 ![Flux Pylon and Flux Gadget](docs/images/pylon-and-gadget.png)
 
@@ -57,7 +57,7 @@ Use JDK 21 and the included Gradle wrapper. Check out [ZeroMods Core](https://gi
 ./gradlew build
 ```
 
-The JAR is written to `build/libs/`. The 1.20.1 branches use JDK 17; 1.21.1 uses JDK 21. [Release 1.2.0](https://github.com/shikyo13/Flux-Pylons/releases/tag/v1.2.0) includes all five builds.
+The JAR is written to `build/libs/`. The 1.20.1 branches use JDK 17; 1.21.1 uses JDK 21. [Release 1.3.2](https://github.com/shikyo13/Flux-Pylons/releases/tag/v1.3.2) includes all five builds.
 
 ## Contributing and license
 
