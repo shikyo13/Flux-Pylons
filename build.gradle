@@ -127,9 +127,9 @@ tasks.named('jar', Jar).configure {
 }
 
 dependencies {
-    implementation 'com.zeromods:zeromods-core-forge-1.20.1:0.1.4'
+    implementation 'com.zeromods:zeromods-core-forge-1.20.1:0.1.5'
     jarJar('com.zeromods:zeromods-core-forge-1.20.1') {
-        version { strictly '[0.1.4,0.2.0)'; prefer '0.1.4' }
+        version { strictly '[0.1.5,0.2.0)'; prefer '0.1.5' }
     }
 }
 // Bundle the production-mapped adapter rather than its development variant.
