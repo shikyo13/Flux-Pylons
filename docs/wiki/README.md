@@ -15,7 +15,7 @@ Download the mod from [CurseForge](https://www.curseforge.com/minecraft/mc-mods/
 
 ## Help and feedback
 
-[Report a bug](https://github.com/shikyo13/Flux-Pylons/issues) · [Discord](https://discord.gg/NrdXnbWzGC) · [Source code](https://github.com/shikyo13/Flux-Pylons) · [Watch the showcase](https://youtu.be/Ngc5F5Z9F7c)
+[Report a bug](https://github.com/shikyo13/Flux-Pylons/issues) · [Discord](https://discord.gg/NrdXnbWzGC) · [Source code](https://github.com/shikyo13/Flux-Pylons) · [Watch the showcase](https://youtu.be/mfTmxEDXHEw)
 
 Include your Minecraft version, loader, Flux Pylons version and the machine involved when reporting a problem. A screenshot of the gadget's status readings often helps.
 
