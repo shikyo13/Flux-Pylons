@@ -95,9 +95,9 @@ tasks.named('jar', Jar).configure {
 
 jarJar.enable()
 dependencies {
-    implementation 'com.zeromods:zeromods-core-forge-1.21.1:0.1.4'
-    jarJar('com.zeromods:zeromods-core-forge-1.21.1:[0.1.4,0.2.0)') {
-        jarJar.pin(it, '0.1.4')
+    implementation 'com.zeromods:zeromods-core-forge-1.21.1:0.1.5'
+    jarJar('com.zeromods:zeromods-core-forge-1.21.1:[0.1.5,0.2.0)') {
+        jarJar.pin(it, '0.1.5')
         transitive = false
     }
 }
