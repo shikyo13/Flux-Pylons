@@ -69,3 +69,7 @@ Scripts run with server authority. They can change other players’ pylons, so c
 | `unlink(x, y, z)` | True only when an existing link was removed |
 
 Mode names are case insensitive. An unknown mode throws and leaves the previous setting intact. Power remains subject to the normal transfer limits and receiver capacity.
+
+## Java integrations
+
+All five Flux Pylons builds expose the same pylon controls to server-side Java integrations. On the server thread, use `new com.zerotheabsolute.quantumflux.integration.PylonScriptApi().find(level, x, y, z)`. Check for a null result before using the returned `PylonHandle`. For example, `handle.getAvailableEnergy()` reads the loaded network total and `handle.getReceivers()` lists links on that pylon. These calls work without KubeJS.

@@ -652,9 +652,8 @@ public class QuantumPylonBlockEntity extends BlockEntity {
         double savedPeak = tag.getDouble("PeakThroughput");
         this.peakThroughput = Double.isFinite(savedPeak) ? com.zerotheabsolute.quantumflux.util.Numbers.clamp(savedPeak, 0, Integer.MAX_VALUE) : 0;
         this.rotatingIndex = Math.max(0, tag.getInt("RotatingIndex"));
-        // Throughput describes this live sampling window, not saved activity.
-        this.totalThroughput = 0;
-        this.accumulatedThroughput = 0;
+        // A live data merge may arrive between delivery and the next telemetry tick.
+        // New pylons start at zero. Keep the current measurement on an existing pylon.
         this.networkId = tag.hasUUID("NetworkId") ? tag.getUUID("NetworkId") : null;
         if (new UUID(0L, 0L).equals(this.networkId)) this.networkId = null;
 
