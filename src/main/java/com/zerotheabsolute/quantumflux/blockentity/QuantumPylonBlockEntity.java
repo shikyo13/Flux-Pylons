@@ -6,6 +6,7 @@ import com.zerotheabsolute.quantumflux.energy.PylonEnergyStorage;
 import com.zeromods.core.energy.FairEnergyDistributor;
 import com.zeromods.core.energy.ProportionalEnergyAllocator;
 import com.zerotheabsolute.quantumflux.init.QFBlockEntities;
+import com.zerotheabsolute.quantumflux.integration.PylonActivity;
 import com.zerotheabsolute.quantumflux.item.UpgradeType;
 import com.zerotheabsolute.quantumflux.util.RedstoneMode;
 import com.zerotheabsolute.quantumflux.network.PylonSyncPayload;
@@ -69,6 +70,7 @@ public class QuantumPylonBlockEntity extends BlockEntity {
     private PriorityMode priorityMode = PriorityMode.EQUAL;
     private RedstoneMode redstoneMode = RedstoneMode.IGNORE;
     private boolean lastOutputEnabled = true;
+    private boolean outputSampled;
     private double totalThroughput = 0;
     private long accumulatedThroughput = 0;
     private double peakThroughput = 0;
@@ -90,7 +92,10 @@ public class QuantumPylonBlockEntity extends BlockEntity {
     public static void serverTick(Level level, BlockPos pos, BlockState state, QuantumPylonBlockEntity self) {
         long gameTime = level.getGameTime();
         boolean outputEnabled = self.isOutputEnabled();
-        if (outputEnabled != self.lastOutputEnabled) {
+        boolean outputChanged = outputEnabled != self.lastOutputEnabled;
+        boolean notifyOutput = outputChanged && self.outputSampled;
+        self.outputSampled = true;
+        if (outputChanged) {
             self.lastOutputEnabled = outputEnabled;
             self.queueSync();
         }
@@ -145,6 +150,7 @@ public class QuantumPylonBlockEntity extends BlockEntity {
 
         // Phase 4: one telemetry/full-state update per second to players tracking this chunk.
         boolean telemetryTick = gameTime % 20 == 0;
+        long delivered = telemetryTick ? self.accumulatedThroughput : 0;
         if (telemetryTick) {
             self.totalThroughput = Math.min(Integer.MAX_VALUE, self.accumulatedThroughput / 20.0);
             if (self.totalThroughput > self.peakThroughput) {
@@ -160,6 +166,11 @@ public class QuantumPylonBlockEntity extends BlockEntity {
         if (self.syncQueued) {
             self.syncQueued = false;
             self.syncToTrackingClients();
+        }
+
+        // Scripts may change links. Dispatch only after traversal and accounting are complete.
+        if (notifyOutput || delivered > 0) {
+            PylonActivity.emit(self, notifyOutput, outputEnabled, delivered);
         }
     }
 
@@ -612,9 +623,8 @@ public class QuantumPylonBlockEntity extends BlockEntity {
         double savedPeak = tag.getDouble("PeakThroughput");
         this.peakThroughput = Double.isFinite(savedPeak) ? Math.clamp(savedPeak, 0, Integer.MAX_VALUE) : 0;
         this.rotatingIndex = Math.max(0, tag.getInt("RotatingIndex"));
-        // Throughput describes this live sampling window, not saved activity.
-        this.totalThroughput = 0;
-        this.accumulatedThroughput = 0;
+        // A live data merge may arrive between delivery and the next telemetry tick.
+        // New pylons start at zero. Keep the current measurement on an existing pylon.
         this.networkId = tag.hasUUID("NetworkId") ? tag.getUUID("NetworkId") : null;
         if (new UUID(0L, 0L).equals(this.networkId)) this.networkId = null;
 
