@@ -45,3 +45,8 @@ jar {
 }
 
 dependencies { include(modImplementation('com.zeromods:zeromods-core-fabric-1.20.1:0.1.5')) }
+
+dependencies {
+    modCompileOnly('maven.modrinth:kubejs:Pu0Ygbq6') { transitive = false }
+    modCompileOnly('maven.modrinth:rhino:MLIu0Tct') { transitive = false }
+}
