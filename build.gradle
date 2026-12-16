@@ -15,7 +15,7 @@ repositories {
 }
 
 base {
-    archivesName = mod_archive_name
+    archivesName = "${mod_archive_name}-neoforge-${minecraft_version}"
 }
 
 tasks.withType(AbstractArchiveTask).configureEach {
