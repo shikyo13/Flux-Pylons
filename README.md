@@ -59,7 +59,7 @@ Use JDK 21 and the included Gradle wrapper. Check out [ZeroMods Core](https://gi
 ./gradlew build
 ```
 
-The JAR is written to `build/libs/`. The 1.20.1 branches use JDK 17; 1.21.1 uses JDK 21. [Release 1.3.2](https://github.com/shikyo13/Flux-Pylons/releases/tag/v1.3.2) includes all five builds.
+The JAR is written to `build/libs/`. The 1.20.1 branches use JDK 17; 1.21.1 uses JDK 21. [Release 1.3.3](https://github.com/shikyo13/Flux-Pylons/releases/tag/v1.3.3) includes all five builds.
 
 ## Contributing and license
 
