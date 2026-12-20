@@ -28,4 +28,4 @@ Revisit newer 26.x versions as their technical-modpack ecosystems develop. Older
 - Optional electrical arcs for the existing connection beams.
 - Balance changes supported by experience in real packs.
 
-Report problems and suggestions through [GitHub issues](https://github.com/shikyo13/Flux-Pylons/issues) or [Discord](https://discord.gg/NrdXnbWzGC).
+Report problems and suggestions through [GitHub issues](https://github.com/shikyo13/Flux-Pylons/issues) or [Discord](https://discord.gg/P82Rt5xS6e).

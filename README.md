@@ -6,7 +6,7 @@ Power nearby machines wirelessly, leaving their faces free for items, fluids and
 
 Feed a pylon from a generator or energy cell, link machines with the handheld Flux Gadget, and add more pylons to cover your base. Inspired by Draconic Evolution's wireless energy crystals and Tesla coils.
 
-[Download](https://www.curseforge.com/minecraft/mc-mods/flux-pylons) · [Wiki](https://github.com/shikyo13/Flux-Pylons/tree/main/docs/wiki) · [Issues](https://github.com/shikyo13/Flux-Pylons/issues) · [Discord](https://discord.gg/NrdXnbWzGC) · [Showcase](https://youtu.be/mfTmxEDXHEw)
+[Download](https://www.curseforge.com/minecraft/mc-mods/flux-pylons) · [Wiki](https://github.com/shikyo13/Flux-Pylons/tree/main/docs/wiki) · [Issues](https://github.com/shikyo13/Flux-Pylons/issues) · [Discord](https://discord.gg/P82Rt5xS6e) · [Showcase](https://youtu.be/mfTmxEDXHEw)
 
 ![Flux Pylon and Flux Gadget](docs/images/pylon-and-gadget.png)
 

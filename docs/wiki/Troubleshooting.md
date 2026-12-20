@@ -36,5 +36,5 @@ Yes. You may redistribute unmodified official JARs and include them in modpacks 
 
 Open an [issue](https://github.com/shikyo13/Flux-Pylons/issues) with your Minecraft version, loader version, Flux Pylons version, modpack or machine mod, reproduction steps and expected result. Include a status screenshot or relevant log excerpt. Remove account information, server addresses and tokens before attaching logs.
 
-For setup questions and feedback, join [ZeroNexus | Games & Development](https://discord.gg/NrdXnbWzGC).
+For setup questions and feedback, join [ZeroNexus | Games & Development](https://discord.gg/WtDxupYsdZ).
 
