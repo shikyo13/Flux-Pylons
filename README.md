@@ -1,5 +1,18 @@
 # Flux Pylons
 
+## Engineering documentation by source version
+
+[Build version](gradle.properties) and [Core dependency](build.gradle) identify the source in this checkout. Two NeoForge builds report 1.3.4 with different placement rules.
+
+| NeoForge source | Version | Core minimum | Implementation |
+| --- | --- | --- | --- |
+| `6074ef6` | 1.2.2 | 0.1.3 | Uses the shared Core adapter |
+| `7c2c1e6` | 1.3.3 | 0.1.5 | Includes the KubeJS pylon lookup |
+| `85f3145` | 1.3.4 | 0.1.6 | Adds direct machine adapters on `feature/machine-power-types` |
+| `05db9da` | 1.3.4 | 0.1.6 | Adds suspended pylons on `feature/ceiling-pylons-neo21` |
+
+The [machine adapter guide](docs/Navigation.md) and [architecture diagrams](docs/Architecture.drawio) cover `85f3145`. The ceiling variant at `05db9da` has separate placement, lookup, rendering and removal rules in `docs/Mounting.md` on `feature/ceiling-pylons-neo21`.
+
 <img align="right" src="docs/images/project-logo.png" width="128" height="128" alt="Flux Pylons">
 
 Power nearby machines wirelessly, leaving their faces free for items, fluids and the rest of your setup. One pylon can supply several machines without a cable or receiver block attached to each one.
